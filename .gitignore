@@ -1,14 +1,18 @@
-# Windows
-[Dd]esktop.ini
-Thumbs.db
-$RECYCLE.BIN/
-
-# macOS
-.DS_Store
-.fseventsd
-.Spotlight-V100
-.TemporaryItems
-.Trashes
-
-# Node.js
+# 依赖
 node_modules/
+miniprogram_npm/
+
+# 微信开发者工具私有配置
+project.private.config.json
+
+# 日志
+*.log
+npm-debug.log*
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
