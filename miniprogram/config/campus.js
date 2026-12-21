@@ -13,6 +13,19 @@ const CAMPUS = {
   focusScale: 19,
 };
 
+// 地图可浏览的边界范围（浙江金茂 / 校园核心区域）。
+// 用户拖动或缩放使视口超出该矩形时，页面会自动把地图拉回范围内。
+const MAP_BOUNDS = {
+  southwest: {
+    latitude: 30.3152,
+    longitude: 120.3745,
+  },
+  northeast: {
+    latitude: 30.3202,
+    longitude: 120.382,
+  },
+};
+
 // 后续可在每个楼栋上扩展 photoSpots、tags 等字段，供拍照地点与打卡功能复用。
 const BUILDINGS = [
   {
@@ -76,4 +89,5 @@ const BUILDINGS = [
 module.exports = {
   CAMPUS,
   BUILDINGS,
+  MAP_BOUNDS,
 };
