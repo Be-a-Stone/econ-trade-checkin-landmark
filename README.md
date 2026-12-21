@@ -1,12 +1,27 @@
-# 云开发 quickstart
+# 浙经贸拍照地图
 
-这是云开发的快速启动指引，其中演示了如何上手使用云开发的三大基础能力：
+用于发现浙江经贸职业技术学院周边适合拍照地点的小程序。
 
-- 数据库：一个既可在小程序前端操作，也能在云函数中读写的 JSON 文档型数据库
-- 文件存储：在小程序前端直接上传/下载云端文件，在云开发控制台可视化管理
-- 云函数：在云端运行的代码，微信私有协议天然鉴权，开发者只需编写业务逻辑代码
+当前为第一阶段：基于微信小程序原生 `<map>` 组件的 2D 校园地图，支持缩放、楼栋标注、点击楼栋定位与信息展示。后续可在此基础上扩展拍照地点推荐、打卡与云开发能力。
 
-## 参考文档
+## 目录结构
 
-- [云开发文档](https://developers.weixin.qq.com/miniprogram/dev/wxcloud/basis/getting-started.html)
+```
+miniprogram/
+├── app.js / app.json / app.wxss   # 小程序入口与全局配置
+├── config/
+│   └── campus.js                  # 校园中心坐标、缩放参数、楼栋标注数据
+├── utils/
+│   └── map.js                     # 楼栋数据 -> map markers 转换
+├── images/map/                    # 地图标记图标
+└── pages/index/                   # 2D 地图主页
+cloudfunctions/                    # 预留云函数目录
+```
 
+## 本地预览
+
+1. 使用微信开发者工具导入项目根目录（配置好 `project.config.json` 中的 AppID）。
+2. 编译后进入 `pages/index/index`，即可看到校园 2D 地图。
+3. 可双指缩放，或使用右侧 +/− 按钮；点击底部楼栋标签可放大定位到具体楼栋。
+
+> 楼栋坐标为估算值，上线前请在 `miniprogram/config/campus.js` 中按实际位置校准。
