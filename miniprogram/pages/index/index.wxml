@@ -16,12 +16,24 @@
     show-compass="{{true}}"
     bindmarkertap="onMarkerTap"
     bindregionchange="onRegionChange"
+    bindtap="onMapTap"
   />
 
   <view class="map-toolbar">
     <view class="tool-btn" bindtap="onZoomIn">+</view>
     <view class="tool-btn" bindtap="onZoomOut">−</view>
     <view class="tool-btn tool-btn-reset" bindtap="onRecenter">复位</view>
+    <view
+      wx:if="{{customMarkerEnabled}}"
+      class="tool-btn tool-btn-annotate {{annotating ? 'tool-btn-annotate-active' : ''}}"
+      bindtap="onToggleAnnotate"
+    >
+      {{annotating ? "退出标注" : "标注"}}
+    </view>
+  </view>
+
+  <view wx:if="{{annotating || hintText}}" class="hint-bar {{hintError ? 'hint-bar-error' : ''}}">
+    {{hintText}}
   </view>
 
   <view class="building-bar">
@@ -46,6 +58,20 @@
     <view class="info-desc">{{selectedBuilding.description}}</view>
     <view class="info-meta">
       坐标：{{selectedBuilding.latitude}}, {{selectedBuilding.longitude}}
+    </view>
+  </view>
+
+  <view class="info-card info-card-custom" wx:if="{{selectedCustomPlace}}">
+    <view class="info-head">
+      <view class="info-title">{{selectedCustomPlace.name}}</view>
+      <view class="info-close" bindtap="onCloseCard">×</view>
+    </view>
+    <view class="info-desc">自定义标注地点，可重新点击地图移动位置。</view>
+    <view class="info-meta">
+      坐标：{{selectedCustomPlace.latitude}}, {{selectedCustomPlace.longitude}}
+    </view>
+    <view class="custom-actions">
+      <view class="custom-clear-btn" bindtap="onClearCustomPlace">清除标注</view>
     </view>
   </view>
 </view>
