@@ -2,9 +2,34 @@
 const { CAMPUS, BUILDINGS, MAP_BOUNDS } = require("../../config/campus");
 const { buildMarkers } = require("../../utils/map");
 
+// 自定义标注依赖成员 A 的公共模块（config/features.js、utils/customMarker.js）。
+// 在 A 的分支合入 dev 之前，页面降级为功能关闭状态，现有楼栋地图行为保持不变。
+let isFeatureEnabled = () => false;
+let CUSTOM_MARKER_ID = 10001;
+let isWithinBounds = () => false;
+let createCustomPlace = () => null;
+let buildCustomMarkers = () => [];
+try {
+  isFeatureEnabled = require("../../config/features").isFeatureEnabled;
+} catch (err) {
+  // features 模块尚未合入：功能开关保持关闭
+}
+try {
+  ({
+    CUSTOM_MARKER_ID,
+    isWithinBounds,
+    createCustomPlace,
+    buildCustomMarkers,
+  } = require("../../utils/customMarker"));
+} catch (err) {
+  // customMarker 模块尚未合入：标注入口不展示
+}
+
 const MAP_ID = "campusMap";
 // 判定视口是否越界时允许的坐标误差（约 0.1 米）
 const BOUNDS_EPSILON = 0.000001;
+const ANNOTATE_HINT = "点击地图选择标注位置";
+const OUT_OF_BOUNDS_HINT = "所选位置超出可标注范围，请在地图范围内重新选择";
 
 Page({
   data: {
@@ -16,9 +41,16 @@ Page({
     scale: CAMPUS.defaultScale,
     selectedId: 0,
     selectedBuilding: null,
+    customMarkerEnabled: false,
+    annotating: false,
+    hintText: "",
+    hintError: false,
+    customPlaces: [],
+    selectedCustomPlace: null,
   },
 
   onLoad() {
+    this.setData({ customMarkerEnabled: isFeatureEnabled("customMarker") });
     this.updateMarkers(0);
   },
 
@@ -29,14 +61,35 @@ Page({
   updateMarkers(selectedId) {
     this.setData({
       selectedId,
-      markers: buildMarkers(BUILDINGS, selectedId),
+      markers: [
+        ...buildMarkers(BUILDINGS, selectedId),
+        ...buildCustomMarkers(this.data.customPlaces, selectedId),
+      ],
     });
   },
 
-  // 点击地图上的楼栋标记：仅选中并展示信息卡
+  // 点击地图上的标记：楼栋展示楼栋卡片，自定义标记展示自定义点卡片
   onMarkerTap(e) {
     const id = Number(e.detail.markerId);
+    if (id === CUSTOM_MARKER_ID) {
+      this.selectCustomPlace();
+      return;
+    }
     this.selectBuilding(id);
+  },
+
+  selectCustomPlace() {
+    const place = this.data.customPlaces[0];
+    if (!place) return;
+    this.setData(
+      {
+        selectedBuilding: null,
+        selectedCustomPlace: place,
+      },
+      () => {
+        this.updateMarkers(CUSTOM_MARKER_ID);
+      },
+    );
   },
 
   // 点击底部楼栋标签：地图居中并放大到该楼栋
@@ -51,6 +104,7 @@ Page({
 
     const patch = {
       selectedBuilding: building,
+      selectedCustomPlace: null,
     };
     if (focus) {
       patch.latitude = building.latitude;
@@ -148,9 +202,67 @@ Page({
   },
 
   onCloseCard() {
-    this.setData({ selectedBuilding: null }, () => {
+    this.setData({ selectedBuilding: null, selectedCustomPlace: null }, () => {
       this.updateMarkers(0);
     });
+  },
+
+  // 标注入口：功能开启后切换标注模式，并显示或收起提示条
+  onToggleAnnotate() {
+    if (!this.data.customMarkerEnabled) return;
+    const annotating = !this.data.annotating;
+    this.setData({
+      annotating,
+      hintText: annotating ? ANNOTATE_HINT : "",
+      hintError: false,
+      selectedBuilding: null,
+    });
+  },
+
+  // 标注模式下点击地图：在 MAP_BOUNDS 内创建或移动自定义点，越界则提示
+  onMapTap(e) {
+    if (!this.data.annotating) return;
+    const detail = (e && e.detail) || {};
+    const latitude = Number(detail.latitude);
+    const longitude = Number(detail.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+    if (!isWithinBounds(latitude, longitude, MAP_BOUNDS)) {
+      this.setData({
+        hintText: OUT_OF_BOUNDS_HINT,
+        hintError: true,
+      });
+      return;
+    }
+    const place = createCustomPlace({ latitude, longitude }, MAP_BOUNDS);
+    if (!place) return;
+    this.setData(
+      {
+        customPlaces: [place],
+        selectedBuilding: null,
+        selectedCustomPlace: place,
+        hintText: ANNOTATE_HINT,
+        hintError: false,
+      },
+      () => {
+        this.updateMarkers(CUSTOM_MARKER_ID);
+      },
+    );
+  },
+
+  // 清除当前自定义标注，并退出标注模式
+  onClearCustomPlace() {
+    this.setData(
+      {
+        customPlaces: [],
+        selectedCustomPlace: null,
+        annotating: false,
+        hintText: "",
+        hintError: false,
+      },
+      () => {
+        this.updateMarkers(0);
+      },
+    );
   },
 
   onZoomIn() {
@@ -176,6 +288,7 @@ Page({
         longitude: CAMPUS.center.longitude,
         scale: CAMPUS.defaultScale,
         selectedBuilding: null,
+        selectedCustomPlace: null,
       },
       () => {
         this.updateMarkers(0);
