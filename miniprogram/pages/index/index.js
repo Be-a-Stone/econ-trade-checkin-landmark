@@ -25,11 +25,44 @@ try {
   // customMarker 模块尚未合入：标注入口不展示
 }
 
+// 长按新建目标依赖成员 A 的 utils/targets.js 与 config/features.js 的 longPressTarget 开关。
+// A 的切片尚未合入时保持关闭状态（入口隐藏、不渲染触控层），页面行为与原来一致。
+let createTarget = () => null;
+let buildTargetMarkers = () => [];
+let findTargetById = () => null;
+let LONG_PRESS_DURATION = 500;
+let LONG_PRESS_MOVE_TOLERANCE = 10;
+try {
+  const targetsModule = require("../../utils/targets");
+  if (typeof targetsModule.createTarget === "function") {
+    createTarget = targetsModule.createTarget;
+  }
+  if (typeof targetsModule.buildTargetMarkers === "function") {
+    buildTargetMarkers = targetsModule.buildTargetMarkers;
+  }
+  if (typeof targetsModule.findTargetById === "function") {
+    findTargetById = targetsModule.findTargetById;
+  }
+  if (typeof targetsModule.LONG_PRESS_DURATION === "number") {
+    LONG_PRESS_DURATION = targetsModule.LONG_PRESS_DURATION;
+  }
+  if (typeof targetsModule.LONG_PRESS_MOVE_TOLERANCE === "number") {
+    LONG_PRESS_MOVE_TOLERANCE = targetsModule.LONG_PRESS_MOVE_TOLERANCE;
+  }
+} catch (err) {
+  // targets 模块尚未合入：目标入口不展示
+}
+
 const MAP_ID = "campusMap";
 // 判定视口是否越界时允许的坐标误差（约 0.1 米）
 const BOUNDS_EPSILON = 0.000001;
 const ANNOTATE_HINT = "点击地图选择标注位置";
 const OUT_OF_BOUNDS_HINT = "所选位置超出可标注范围，请在地图范围内重新选择";
+const PICK_TARGET_HINT = "长按地图位置新建目标";
+const TARGET_LOCATE_FAIL = "当前位置获取失败，请重试";
+const TARGET_OUT_OF_BOUNDS = "所选位置超出可创建目标范围";
+const TARGET_CREATE_FAIL = "新建目标失败，请重试";
+const TARGET_CREATED = "已新建目标";
 
 Page({
   data: {
@@ -47,15 +80,31 @@ Page({
     hintError: false,
     customPlaces: [],
     selectedCustomPlace: null,
+    longPressTargetEnabled: false,
+    targetPicking: false,
+    pendingTargetPoint: null,
+    targets: [],
+    selectedTarget: null,
   },
 
   onLoad() {
-    this.setData({ customMarkerEnabled: isFeatureEnabled("customMarker") });
+    this.setData({
+      customMarkerEnabled: isFeatureEnabled("customMarker"),
+      longPressTargetEnabled: isFeatureEnabled("longPressTarget"),
+    });
     this.updateMarkers(0);
   },
 
   onReady() {
     this.mapCtx = wx.createMapContext(MAP_ID, this);
+  },
+
+  onHide() {
+    this.clearPressTimer();
+  },
+
+  onUnload() {
+    this.clearPressTimer();
   },
 
   updateMarkers(selectedId) {
@@ -64,18 +113,44 @@ Page({
       markers: [
         ...buildMarkers(BUILDINGS, selectedId),
         ...buildCustomMarkers(this.data.customPlaces, selectedId),
+        ...buildTargetMarkers(this.data.targets, selectedId),
       ],
     });
   },
 
-  // 点击地图上的标记：楼栋展示楼栋卡片，自定义标记展示自定义点卡片
+  // 点击地图上的标记：目标展示目标卡片，自定义标记展示自定义点卡片，楼栋展示楼栋卡片
   onMarkerTap(e) {
     const id = Number(e.detail.markerId);
+    const target = findTargetById(this.data.targets, id);
+    if (target) {
+      this.selectTarget(target);
+      return;
+    }
     if (id === CUSTOM_MARKER_ID) {
       this.selectCustomPlace();
       return;
     }
     this.selectBuilding(id);
+  },
+
+  selectTarget(target) {
+    if (!target) return;
+    this.clearPressTimer();
+    this.setData(
+      {
+        selectedBuilding: null,
+        selectedCustomPlace: null,
+        selectedTarget: target,
+        annotating: false,
+        targetPicking: false,
+        pendingTargetPoint: null,
+        hintText: "",
+        hintError: false,
+      },
+      () => {
+        this.updateMarkers(target.id);
+      },
+    );
   },
 
   selectCustomPlace() {
@@ -84,6 +159,7 @@ Page({
     this.setData(
       {
         selectedBuilding: null,
+        selectedTarget: null,
         selectedCustomPlace: place,
       },
       () => {
@@ -105,6 +181,7 @@ Page({
     const patch = {
       selectedBuilding: building,
       selectedCustomPlace: null,
+      selectedTarget: null,
     };
     if (focus) {
       patch.latitude = building.latitude;
@@ -202,21 +279,221 @@ Page({
   },
 
   onCloseCard() {
-    this.setData({ selectedBuilding: null, selectedCustomPlace: null }, () => {
-      this.updateMarkers(0);
-    });
+    this.setData(
+      { selectedBuilding: null, selectedCustomPlace: null, selectedTarget: null },
+      () => {
+        this.updateMarkers(0);
+      },
+    );
   },
 
   // 标注入口：功能开启后切换标注模式，并显示或收起提示条
   onToggleAnnotate() {
     if (!this.data.customMarkerEnabled) return;
     const annotating = !this.data.annotating;
-    this.setData({
+    const patch = {
       annotating,
       hintText: annotating ? ANNOTATE_HINT : "",
       hintError: false,
       selectedBuilding: null,
+    };
+    if (annotating) {
+      // 与长按选点模式互斥
+      this.clearPressTimer();
+      patch.targetPicking = false;
+      patch.pendingTargetPoint = null;
+    }
+    this.setData(patch);
+  },
+
+  // 目标入口：切换长按选点模式（与点击地图标注模式互斥）
+  onToggleTargetPicking() {
+    if (!this.data.longPressTargetEnabled) return;
+    if (this.data.targetPicking) {
+      this.clearPressTimer();
+      this.setData({
+        targetPicking: false,
+        pendingTargetPoint: null,
+        hintText: "",
+        hintError: false,
+      });
+      return;
+    }
+    this.clearPressTimer();
+    this.setData(
+      {
+        targetPicking: true,
+        annotating: false,
+        pendingTargetPoint: null,
+        hintText: PICK_TARGET_HINT,
+        hintError: false,
+        selectedBuilding: null,
+        selectedCustomPlace: null,
+        selectedTarget: null,
+      },
+      () => {
+        this.updateMarkers(0);
+      },
+    );
+  },
+
+  clearPressTimer() {
+    if (this.pressTimer) {
+      clearTimeout(this.pressTimer);
+      this.pressTimer = null;
+    }
+  },
+
+  // 遮罩/面板上的空处理器：catchtap / catchtouchmove 阻止事件穿透到底层地图
+  noop() {},
+
+  getTouchPoint(e) {
+    const touch =
+      (e && e.touches && e.touches[0]) ||
+      (e && e.changedTouches && e.changedTouches[0]);
+    if (!touch) return null;
+    return { x: touch.clientX, y: touch.clientY };
+  },
+
+  // 透明触控层按下：记录起点并启动长按计时
+  onPressLayerStart(e) {
+    if (!this.data.targetPicking) return;
+    const point = this.getTouchPoint(e);
+    this.clearPressTimer();
+    this.pressTriggered = false;
+    if (!point) return;
+    this.pressStart = point;
+    this.pressTimer = setTimeout(() => {
+      this.pressTimer = null;
+      this.pressTriggered = true;
+      this.handleLongPress(point.x, point.y);
+    }, LONG_PRESS_DURATION);
+  },
+
+  // 手指移动超过容差：视为拖动，取消长按
+  onPressLayerMove(e) {
+    if (!this.pressTimer) return;
+    const point = this.getTouchPoint(e);
+    if (!point || !this.pressStart) return;
+    const distance = Math.sqrt(
+      Math.pow(point.x - this.pressStart.x, 2) +
+        Math.pow(point.y - this.pressStart.y, 2),
+    );
+    if (distance > LONG_PRESS_MOVE_TOLERANCE) {
+      this.clearPressTimer();
+    }
+  },
+
+  onPressLayerEnd() {
+    this.clearPressTimer();
+  },
+
+  onPressLayerCancel() {
+    this.clearPressTimer();
+  },
+
+  // 把长按触点换算为经纬度并校验边界，合法则记录待确认点并展示快捷选项面板
+  handleLongPress(clientX, clientY) {
+    if (!this.data.targetPicking) return;
+    wx.createSelectorQuery()
+      .in(this)
+      .select("#" + MAP_ID)
+      .boundingClientRect((rect) => {
+        if (!this.data.targetPicking) return;
+        if (!rect) {
+          this.showTargetToast(TARGET_LOCATE_FAIL);
+          return;
+        }
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        this.mapCtx.fromScreenLocation({
+          x,
+          y,
+          success: (res) => {
+            if (!this.data.targetPicking) return;
+            const latitude = Number(res && res.latitude);
+            const longitude = Number(res && res.longitude);
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+              this.showTargetToast(TARGET_LOCATE_FAIL);
+              return;
+            }
+            if (!isWithinBounds(latitude, longitude, MAP_BOUNDS)) {
+              this.showTargetToast(TARGET_OUT_OF_BOUNDS);
+              return;
+            }
+            this.setData({
+              pendingTargetPoint: { latitude, longitude },
+              hintText: PICK_TARGET_HINT,
+              hintError: false,
+            });
+          },
+          fail: () => {
+            this.showTargetToast(TARGET_LOCATE_FAIL);
+          },
+        });
+      })
+      .exec();
+  },
+
+  showTargetToast(title) {
+    wx.showToast({ title, icon: "none" });
+  },
+
+  // 快捷选项面板：在此新建目标
+  onConfirmCreateTarget() {
+    const point = this.data.pendingTargetPoint;
+    if (!point) return;
+    const target = createTarget(point, this.data.targets, MAP_BOUNDS);
+    if (!target) {
+      this.showTargetToast(TARGET_CREATE_FAIL);
+      return;
+    }
+    const targets = [...this.data.targets, target];
+    this.clearPressTimer();
+    this.setData(
+      {
+        targets,
+        pendingTargetPoint: null,
+        targetPicking: false,
+        hintText: "",
+        hintError: false,
+        selectedBuilding: null,
+        selectedCustomPlace: null,
+        selectedTarget: target,
+      },
+      () => {
+        this.updateMarkers(target.id);
+        this.showTargetToast(TARGET_CREATED);
+      },
+    );
+  },
+
+  // 快捷选项面板：取消 / 点击遮罩关闭
+  onCancelTargetPicker() {
+    this.clearPressTimer();
+    this.setData({
+      pendingTargetPoint: null,
+      targetPicking: false,
+      hintText: "",
+      hintError: false,
     });
+  },
+
+  // 删除当前选中的目标
+  onDeleteTarget() {
+    const target = this.data.selectedTarget;
+    if (!target) return;
+    this.clearPressTimer();
+    this.setData(
+      {
+        targets: this.data.targets.filter((item) => item.id !== target.id),
+        selectedTarget: null,
+        pendingTargetPoint: null,
+      },
+      () => {
+        this.updateMarkers(0);
+      },
+    );
   },
 
   // 标注模式下点击地图：在 MAP_BOUNDS 内创建或移动自定义点，越界则提示
@@ -239,6 +516,7 @@ Page({
       {
         customPlaces: [place],
         selectedBuilding: null,
+        selectedTarget: null,
         selectedCustomPlace: place,
         hintText: ANNOTATE_HINT,
         hintError: false,
@@ -282,6 +560,7 @@ Page({
   },
 
   onRecenter() {
+    this.clearPressTimer();
     this.setData(
       {
         latitude: CAMPUS.center.latitude,
@@ -289,6 +568,11 @@ Page({
         scale: CAMPUS.defaultScale,
         selectedBuilding: null,
         selectedCustomPlace: null,
+        selectedTarget: null,
+        targetPicking: false,
+        pendingTargetPoint: null,
+        hintText: "",
+        hintError: false,
       },
       () => {
         this.updateMarkers(0);
