@@ -20,7 +20,7 @@ cloudfunctions/                    # 预留云函数目录
 
 ## 多人开发协作与效果预览
 
-代码托管在 GitHub 仓库 `Be-a-Stone/econ-trade-checkin-landmark`，默认分支为 `main`。
+代码托管在 GitHub 仓库 `Be-a-Stone/econ-trade-checkin-landmark`，默认分支为 `main`，协作分支为 `dev`。
 
 ### 1. 新成员获取项目
 
@@ -51,7 +51,14 @@ git push -u origin feat/your-feature # 推送到远端分支
 
 推送后在 GitHub 上创建 Pull Request，目标分支选择 `main`，说明改动内容并请其他成员 Review，确认后再合并。合并后本地切回 `main` 并再次 `git pull` 同步。不要直接向 `main` 强推或强制覆盖远端历史。
 
-### 3. 其他人如何查看效果
+### 3. 分支命名约定
+
+- `feat/<简述>`：新功能开发
+- `fix/<简述>`：问题修复
+- `docs/<简述>`：文档修改
+- `chore/<简述>`：工程配置、依赖或杂项维护
+
+### 4. 其他人如何查看效果
 
 - **本地编译预览**：在微信开发者工具中编译项目，在模拟器中查看地图页面。
 - **真机预览 / 调试**：在开发者工具点击“预览”生成二维码，用微信扫码在手机上查看；点击“真机调试”可在手机上查看日志并断点调试。

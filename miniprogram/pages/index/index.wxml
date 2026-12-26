@@ -16,12 +16,41 @@
     show-compass="{{true}}"
     bindmarkertap="onMarkerTap"
     bindregionchange="onRegionChange"
+    bindtap="onMapTap"
   />
+
+  <!-- 长按选点模式下的透明触控层：仅 targetPicking 为真时渲染，不拦截时地图交互保持不变 -->
+  <view
+    wx:if="{{targetPicking}}"
+    class="map-press-layer"
+    bindtouchstart="onPressLayerStart"
+    bindtouchmove="onPressLayerMove"
+    bindtouchend="onPressLayerEnd"
+    bindtouchcancel="onPressLayerCancel"
+  ></view>
 
   <view class="map-toolbar">
     <view class="tool-btn" bindtap="onZoomIn">+</view>
     <view class="tool-btn" bindtap="onZoomOut">−</view>
     <view class="tool-btn tool-btn-reset" bindtap="onRecenter">复位</view>
+    <view
+      wx:if="{{customMarkerEnabled}}"
+      class="tool-btn tool-btn-annotate {{annotating ? 'tool-btn-annotate-active' : ''}}"
+      bindtap="onToggleAnnotate"
+    >
+      {{annotating ? "退出标注" : "标注"}}
+    </view>
+    <view
+      wx:if="{{longPressTargetEnabled}}"
+      class="tool-btn tool-btn-target {{targetPicking ? 'tool-btn-target-active' : ''}}"
+      bindtap="onToggleTargetPicking"
+    >
+      {{targetPicking ? "退出选点" : "目标"}}
+    </view>
+  </view>
+
+  <view wx:if="{{annotating || targetPicking || hintText}}" class="hint-bar {{hintError ? 'hint-bar-error' : ''}}">
+    {{hintText}}
   </view>
 
   <view class="building-bar">
@@ -46,6 +75,49 @@
     <view class="info-desc">{{selectedBuilding.description}}</view>
     <view class="info-meta">
       坐标：{{selectedBuilding.latitude}}, {{selectedBuilding.longitude}}
+    </view>
+  </view>
+
+  <view class="info-card info-card-custom" wx:if="{{selectedCustomPlace}}">
+    <view class="info-head">
+      <view class="info-title">{{selectedCustomPlace.name}}</view>
+      <view class="info-close" bindtap="onCloseCard">×</view>
+    </view>
+    <view class="info-desc">自定义标注地点，可重新点击地图移动位置。</view>
+    <view class="info-meta">
+      坐标：{{selectedCustomPlace.latitude}}, {{selectedCustomPlace.longitude}}
+    </view>
+    <view class="custom-actions">
+      <view class="custom-clear-btn" bindtap="onClearCustomPlace">清除标注</view>
+    </view>
+  </view>
+
+  <!-- 目标信息卡 -->
+  <view class="info-card info-card-target" wx:if="{{selectedTarget}}">
+    <view class="info-head">
+      <view class="info-title">{{selectedTarget.name}}</view>
+      <view class="info-close" bindtap="onCloseCard">×</view>
+    </view>
+    <view class="info-desc">长按地图新建的目标地点。</view>
+    <view class="info-meta">
+      坐标：{{selectedTarget.latitude}}, {{selectedTarget.longitude}}
+    </view>
+    <view class="custom-actions">
+      <view class="target-delete-btn" catchtap="onDeleteTarget">删除目标</view>
+    </view>
+  </view>
+
+  <!-- 快捷选项面板：遮罩与面板层级高于透明触控层，点击按钮使用 catchtap 防止误触底层 -->
+  <view class="target-sheet-mask" wx:if="{{pendingTargetPoint}}" catchtap="onCancelTargetPicker" catchtouchmove="noop">
+    <view class="target-sheet" catchtap="noop">
+      <view class="target-sheet-title">在此位置新建目标？</view>
+      <view class="target-sheet-coord" wx:if="{{pendingTargetPoint}}">
+        坐标：{{pendingTargetPoint.latitude}}, {{pendingTargetPoint.longitude}}
+      </view>
+      <view class="target-sheet-actions">
+        <view class="target-sheet-btn target-sheet-cancel" catchtap="onCancelTargetPicker">取消</view>
+        <view class="target-sheet-btn target-sheet-confirm" catchtap="onConfirmCreateTarget">在此新建目标</view>
+      </view>
     </view>
   </view>
 </view>
