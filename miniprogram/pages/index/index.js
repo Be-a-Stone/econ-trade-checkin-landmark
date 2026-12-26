@@ -72,9 +72,9 @@ const USER_LOCATION_ICON = "/images/map/location-dot.png";
 const USER_LOCATION_HALO_ICON = "/images/map/location-halo.png";
 const USER_LOCATION_DOT_SIZE = 22;
 const USER_LOCATION_HALO_SIZE = 60;
-// 底部高德首页面板高度（rpx，与 index.wxss 的 --home-h 保持一致）。
+// 底部面板（搜索栏 + 地标宫格）高度（rpx，与 index.wxss 的 --home-h 保持一致）。
 // 地图中心点会被偏移到面板上方可见区域的中点，避免“我的位置”蓝点被面板遮挡。
-const HOME_PANEL_HEIGHT_RPX = 812;
+const HOME_PANEL_HEIGHT_RPX = 668;
 
 Page({
   data: {

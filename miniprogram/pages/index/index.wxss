@@ -12,8 +12,8 @@ page {
   --amap-press-bg: #f0f4fa;
   --amap-shadow: 0 4rpx 16rpx rgba(16, 36, 72, 0.16);
   --amap-shadow-card: 0 12rpx 36rpx rgba(16, 36, 72, 0.18);
-  /* 底部高德首页面板估算高度（用于把标签栏、信息卡、比例尺顶到面板上方） */
-  --home-h: 812rpx;
+  /* 底部面板（搜索栏 + 地标宫格）估算高度（用于把信息卡、比例尺等顶到面板上方） */
+  --home-h: 668rpx;
 }
 
 .map-page {
@@ -84,12 +84,6 @@ page {
   box-shadow: var(--amap-shadow);
 }
 
-.toolbar-divider {
-  width: 44rpx;
-  height: 2rpx;
-  background: var(--amap-divider);
-}
-
 .tool-btn {
   width: 84rpx;
   padding: 12rpx 0 10rpx;
@@ -114,12 +108,6 @@ page {
   background: var(--amap-press-bg);
 }
 
-.tool-btn-annotate-active,
-.tool-btn-target-active {
-  background: var(--amap-blue);
-  color: #ffffff;
-}
-
 .icon-reset {
   position: relative;
   width: 34rpx;
@@ -141,95 +129,7 @@ page {
   transform: translate(-50%, -50%);
 }
 
-.icon-pin {
-  position: relative;
-  width: 30rpx;
-  height: 30rpx;
-}
-
-.icon-pin::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 26rpx;
-  height: 26rpx;
-  border-radius: 50% 50% 50% 0;
-  background: currentColor;
-  transform: translate(-50%, -60%) rotate(-45deg);
-}
-
-.icon-pin::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 10rpx;
-  height: 10rpx;
-  border-radius: 50%;
-  background: #ffffff;
-  transform: translate(-50%, -72%);
-}
-
-.icon-flag {
-  position: relative;
-  width: 34rpx;
-  height: 34rpx;
-}
-
-.icon-flag::before {
-  content: "";
-  position: absolute;
-  left: 7rpx;
-  top: 3rpx;
-  width: 5rpx;
-  height: 28rpx;
-  border-radius: 3rpx;
-  background: currentColor;
-}
-
-.icon-flag::after {
-  content: "";
-  position: absolute;
-  left: 12rpx;
-  top: 3rpx;
-  width: 17rpx;
-  height: 13rpx;
-  border-radius: 2rpx 8rpx 8rpx 2rpx;
-  background: currentColor;
-}
-
-/* 扫街榜角标（高德同款，纯展示） */
-.street-rank {
-  width: 104rpx;
-  height: 104rpx;
-  margin-top: 0;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #ffb347 0%, #ff5a2e 100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 6rpx 18rpx rgba(255, 90, 46, 0.32);
-  box-sizing: border-box;
-}
-
-.street-rank-top {
-  font-size: 19rpx;
-  font-weight: 700;
-  color: #ffffff;
-  line-height: 1.2;
-  letter-spacing: 1rpx;
-}
-
-.street-rank-year {
-  font-size: 17rpx;
-  font-weight: 500;
-  color: #ffffff;
-  line-height: 1.3;
-}
-
-/* 右下悬浮定位/导航胶囊（高德同款，纯展示） */
+/* 右下悬浮定位胶囊：定位按钮，校园内时把地图移到“我的位置” */
 .map-nav-pill {
   position: absolute;
   right: 24rpx;
@@ -254,25 +154,38 @@ page {
   color: var(--amap-text-1);
 }
 
-.icon-arrow {
+/* 定位图标：圆环 + 中心点 + 四个方向刻度（瞄准器） */
+.icon-locate {
   position: relative;
-  width: 0;
-  height: 0;
-  border-left: 14rpx solid transparent;
-  border-right: 14rpx solid transparent;
-  border-bottom: 34rpx solid currentColor;
-  border-radius: 4rpx;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  border: 4rpx solid currentColor;
+  box-sizing: border-box;
 }
 
-.icon-arrow::after {
+.icon-locate::before {
   content: "";
   position: absolute;
   left: 50%;
-  top: 6rpx;
-  width: 4rpx;
-  height: 22rpx;
-  background: #ffffff;
-  transform: translateX(-50%);
+  top: 50%;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+
+.icon-locate::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6rpx;
+  height: 6rpx;
+  background: currentColor;
+  box-shadow: 0 -20rpx 0 currentColor, 0 20rpx 0 currentColor, -20rpx 0 0 currentColor, 20rpx 0 0 currentColor;
+  transform: translate(-50%, -50%);
 }
 
 /* ========== 顶部提示条 ========== */
@@ -633,7 +546,7 @@ page {
   background: var(--amap-text-1);
 }
 
-/* 10 宫格功能区 */
+/* 10 宫格功能区（地标图标为 iconfont 风格 PNG：彩色圆底 + 白色矢量简笔） */
 .func-grid {
   margin-top: 28rpx;
   padding: 0 4rpx;
@@ -663,38 +576,7 @@ page {
 .func-icon {
   width: 92rpx;
   height: 92rpx;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.func-blue {
-  background: #1677ff;
-}
-
-.func-green {
-  background: #27b96a;
-}
-
-.func-red {
-  background: #f5432f;
-}
-
-.func-purple {
-  background: #8b5cf6;
-}
-
-.func-orange {
-  background: #ff8a00;
-}
-
-.func-icon-plain {
-  width: 92rpx;
-  height: 92rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
 }
 
 .func-label {
@@ -702,118 +584,6 @@ page {
   font-size: 24rpx;
   color: var(--amap-text-1);
   white-space: nowrap;
-}
-
-/* 地标图标：彩色圆底 + 单字，简洁清晰 */
-.glyph-char {
-  font-size: 42rpx;
-  font-weight: 700;
-  color: #ffffff;
-  line-height: 1;
-}
-
-.glyph-char-plain {
-  color: var(--amap-text-1);
-}
-
-.glyph-person {
-  position: relative;
-  width: 40rpx;
-  height: 40rpx;
-}
-
-.glyph-person::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 2rpx;
-  width: 15rpx;
-  height: 15rpx;
-  border-radius: 50%;
-  background: #ffffff;
-  transform: translateX(-50%);
-}
-
-.glyph-person::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 2rpx;
-  width: 32rpx;
-  height: 19rpx;
-  border-radius: 16rpx 16rpx 4rpx 4rpx;
-  background: #ffffff;
-  transform: translateX(-50%);
-}
-
-.glyph-more {
-  width: 10rpx;
-  height: 10rpx;
-  border-radius: 3rpx;
-  background: var(--amap-text-1);
-  box-shadow: 22rpx 0 0 var(--amap-text-1), 0 22rpx 0 var(--amap-text-1), 22rpx 22rpx 0 var(--amap-text-1);
-  margin-right: 22rpx;
-  margin-bottom: 22rpx;
-}
-
-/* 底部导航 */
-.bottom-nav {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-around;
-  margin-top: 26rpx;
-  padding: 14rpx 0 20rpx;
-  border-top: 2rpx solid #f2f3f5;
-}
-
-.nav-item {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6rpx;
-}
-
-.nav-icon {
-  height: 52rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--amap-text-1);
-}
-
-.nav-label {
-  font-size: 20rpx;
-  color: var(--amap-text-3);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.nav-item-active .nav-label {
-  color: var(--amap-blue);
-  font-weight: 600;
-}
-
-.glyph-home {
-  width: 0;
-  height: 0;
-  border-left: 18rpx solid transparent;
-  border-right: 18rpx solid transparent;
-  border-bottom: 32rpx solid var(--amap-blue);
-  transform: rotate(35deg);
-}
-
-.nav-badge {
-  position: absolute;
-  top: 0;
-  right: 24rpx;
-  padding: 2rpx 10rpx;
-  border-radius: 999rpx;
-  background: #ff3b30;
-  color: #ffffff;
-  font-size: 18rpx;
-  line-height: 1.3;
 }
 
 /* ========== 底部快捷选项面板（高德同款底部抽屉） ========== */

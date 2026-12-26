@@ -29,7 +29,7 @@
     bindtouchcancel="onPressLayerCancel"
   ></view>
 
-  <!-- 右侧悬浮工具栏：高德同款白色胶囊卡片，高德蓝激活态 -->
+  <!-- 右侧悬浮工具栏：仅保留一个复位按钮（白色胶囊卡片） -->
   <view class="map-toolbar">
     <view class="toolbar-pill">
       <view class="tool-btn" hover-class="tool-btn-hover" bindtap="onRecenter">
@@ -37,44 +37,12 @@
         <text class="tool-btn-label">复位</text>
       </view>
     </view>
-
-    <view class="toolbar-pill" wx:if="{{customMarkerEnabled || longPressTargetEnabled}}">
-      <view
-        wx:if="{{customMarkerEnabled}}"
-        class="tool-btn tool-btn-annotate {{annotating ? 'tool-btn-annotate-active' : ''}}"
-        hover-class="tool-btn-hover"
-        bindtap="onToggleAnnotate"
-      >
-        <view class="icon-pin"></view>
-        <text class="tool-btn-label">{{annotating ? "退出标注" : "标注"}}</text>
-      </view>
-      <view wx:if="{{customMarkerEnabled && longPressTargetEnabled}}" class="toolbar-divider"></view>
-      <view
-        wx:if="{{longPressTargetEnabled}}"
-        class="tool-btn tool-btn-target {{targetPicking ? 'tool-btn-target-active' : ''}}"
-        hover-class="tool-btn-hover"
-        bindtap="onToggleTargetPicking"
-      >
-        <view class="icon-flag"></view>
-        <text class="tool-btn-label">{{targetPicking ? "退出选点" : "目标"}}</text>
-      </view>
-    </view>
-
-    <!-- 扫街榜角标（高德首页同款，纯展示） -->
-    <view class="street-rank">
-      <text class="street-rank-top">扫街榜</text>
-      <text class="street-rank-year">2026</text>
-    </view>
   </view>
 
-  <!-- 右下悬浮定位/导航胶囊（定位按钮：校园内时回到我的位置；导航按钮纯展示） -->
+  <!-- 右下定位胶囊：定位按钮，校园内时把地图移到“我的位置” -->
   <view class="map-nav-pill">
     <view class="nav-btn" hover-class="tool-btn-hover" bindtap="onLocateUser">
-      <view class="icon-reset"></view>
-    </view>
-    <view class="toolbar-divider"></view>
-    <view class="nav-btn">
-      <view class="icon-arrow"></view>
+      <view class="icon-locate"></view>
     </view>
   </view>
 
@@ -135,7 +103,7 @@
     </view>
   </view>
 
-  <!-- 底部面板：搜索栏（纯展示）+ 校园地标快捷入口（点击定位到对应地标）+ 底部导航 -->
+  <!-- 底部面板：搜索栏（纯展示）+ 校园地标快捷入口（点击定位到对应地标） -->
   <view class="home-panel">
     <view class="search-bar">
       <view class="icon-search"></view>
@@ -150,63 +118,47 @@
     <view class="func-grid">
       <view class="func-row">
         <view class="func-item" hover-class="func-item-hover" data-id="gate" bindtap="onQuickLocationTap">
-          <view class="func-icon func-blue"><text class="glyph-char">门</text></view>
+          <image class="func-icon" src="/images/map/landmark/gate.png" mode="aspectFit" />
           <text class="func-label">大门</text>
         </view>
         <view class="func-item" hover-class="func-item-hover" data-id="2" bindtap="onQuickLocationTap">
-          <view class="func-icon func-green"><text class="glyph-char">书</text></view>
+          <image class="func-icon" src="/images/map/landmark/library.png" mode="aspectFit" />
           <text class="func-label">图书馆</text>
         </view>
         <view class="func-item" hover-class="func-item-hover" data-id="3" bindtap="onQuickLocationTap">
-          <view class="func-icon func-red"><text class="glyph-char">教</text></view>
+          <image class="func-icon" src="/images/map/landmark/teaching1.png" mode="aspectFit" />
           <text class="func-label">第一教学楼</text>
         </view>
         <view class="func-item" hover-class="func-item-hover" data-id="4" bindtap="onQuickLocationTap">
-          <view class="func-icon func-purple"><text class="glyph-char">教</text></view>
+          <image class="func-icon" src="/images/map/landmark/teaching2.png" mode="aspectFit" />
           <text class="func-label">第二教学楼</text>
         </view>
         <view class="func-item" hover-class="func-item-hover" data-id="6" bindtap="onQuickLocationTap">
-          <view class="func-icon func-orange"><text class="glyph-char">体</text></view>
+          <image class="func-icon" src="/images/map/landmark/stadium.png" mode="aspectFit" />
           <text class="func-label">体育馆</text>
         </view>
       </view>
       <view class="func-row">
         <view class="func-item" hover-class="func-item-hover" data-id="7" bindtap="onQuickLocationTap">
-          <view class="func-icon-plain"><text class="glyph-char glyph-char-plain">食</text></view>
+          <image class="func-icon" src="/images/map/landmark/canteen.png" mode="aspectFit" />
           <text class="func-label">学生食堂</text>
         </view>
         <view class="func-item" hover-class="func-item-hover" data-id="5" bindtap="onQuickLocationTap">
-          <view class="func-icon-plain"><text class="glyph-char glyph-char-plain">实</text></view>
+          <image class="func-icon" src="/images/map/landmark/training.png" mode="aspectFit" />
           <text class="func-label">实训楼</text>
         </view>
         <view class="func-item" hover-class="func-item-hover" data-id="8" bindtap="onQuickLocationTap">
-          <view class="func-icon-plain"><text class="glyph-char glyph-char-plain">活</text></view>
+          <image class="func-icon" src="/images/map/landmark/activity.png" mode="aspectFit" />
           <text class="func-label">学生活动中心</text>
         </view>
         <view class="func-item" hover-class="func-item-hover" data-id="1" bindtap="onQuickLocationTap">
-          <view class="func-icon-plain"><text class="glyph-char glyph-char-plain">行</text></view>
+          <image class="func-icon" src="/images/map/landmark/admin.png" mode="aspectFit" />
           <text class="func-label">行政楼</text>
         </view>
         <view class="func-item" hover-class="func-item-hover" bindtap="onRecenter">
-          <view class="func-icon-plain"><text class="glyph-char glyph-char-plain">全</text></view>
+          <image class="func-icon" src="/images/map/landmark/all.png" mode="aspectFit" />
           <text class="func-label">全部地标</text>
         </view>
-      </view>
-    </view>
-
-    <view class="bottom-nav">
-      <view class="nav-item nav-item-active">
-        <view class="nav-icon"><view class="glyph-home"></view></view>
-        <text class="nav-label">首页</text>
-      </view>
-      <view class="nav-item">
-        <view class="nav-icon"><view class="icon-pin"></view></view>
-        <text class="nav-label">探索</text>
-      </view>
-      <view class="nav-item">
-        <view class="nav-icon"><view class="glyph-person"></view></view>
-        <text class="nav-label">我的</text>
-        <view class="nav-badge">年报</view>
       </view>
     </view>
   </view>
