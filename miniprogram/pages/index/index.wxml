@@ -29,27 +29,34 @@
     bindtouchcancel="onPressLayerCancel"
   ></view>
 
-  <!-- 右侧悬浮工具栏：分组白色圆角卡片，蓝色主色激活态 -->
+  <!-- 右侧悬浮工具栏：高德风格白色圆角卡片分组，高德蓝激活态 -->
   <view class="map-toolbar">
-    <view class="toolbar-group">
-      <view class="tool-btn" hover-class="tool-btn-hover" bindtap="onZoomIn">+</view>
+    <view class="toolbar-card toolbar-zoom">
+      <view class="zoom-btn" hover-class="zoom-btn-hover" bindtap="onZoomIn">
+        <view class="icon-plus"></view>
+      </view>
       <view class="toolbar-divider"></view>
-      <view class="tool-btn" hover-class="tool-btn-hover" bindtap="onZoomOut">−</view>
+      <view class="zoom-btn" hover-class="zoom-btn-hover" bindtap="onZoomOut">
+        <view class="icon-minus"></view>
+      </view>
     </view>
 
-    <view class="toolbar-group">
-      <view class="tool-btn tool-btn-reset" hover-class="tool-btn-hover" bindtap="onRecenter">复位</view>
+    <view class="toolbar-card">
+      <view class="tool-btn" hover-class="tool-btn-hover" bindtap="onRecenter">
+        <view class="icon-reset"></view>
+        <text class="tool-btn-label">复位</text>
+      </view>
     </view>
 
-    <view class="toolbar-group" wx:if="{{customMarkerEnabled || longPressTargetEnabled}}">
+    <view class="toolbar-card" wx:if="{{customMarkerEnabled || longPressTargetEnabled}}">
       <view
         wx:if="{{customMarkerEnabled}}"
         class="tool-btn tool-btn-annotate {{annotating ? 'tool-btn-annotate-active' : ''}}"
         hover-class="tool-btn-hover"
         bindtap="onToggleAnnotate"
       >
-        <view class="tool-btn-dot"></view>
-        <text>{{annotating ? "退出标注" : "标注"}}</text>
+        <view class="icon-pin"></view>
+        <text class="tool-btn-label">{{annotating ? "退出标注" : "标注"}}</text>
       </view>
       <view wx:if="{{customMarkerEnabled && longPressTargetEnabled}}" class="toolbar-divider"></view>
       <view
@@ -58,17 +65,19 @@
         hover-class="tool-btn-hover"
         bindtap="onToggleTargetPicking"
       >
-        <view class="tool-btn-dot"></view>
-        <text>{{targetPicking ? "退出选点" : "目标"}}</text>
+        <view class="icon-flag"></view>
+        <text class="tool-btn-label">{{targetPicking ? "退出选点" : "目标"}}</text>
       </view>
     </view>
   </view>
 
+  <!-- 顶部提示条：高德风格白色悬浮胶囊 -->
   <view wx:if="{{annotating || targetPicking || hintText}}" class="hint-bar {{hintError ? 'hint-bar-error' : ''}}">
-    {{hintText}}
+    <view class="hint-dot"></view>
+    <text class="hint-text">{{hintText}}</text>
   </view>
 
-  <!-- 底部楼栋标签栏：白色悬浮条 + 横向滚动胶囊 -->
+  <!-- 底部楼栋标签栏：白色悬浮条 + 胶囊 chip -->
   <view class="building-bar">
     <scroll-view class="building-scroll" scroll-x enhanced show-scrollbar="{{false}}">
       <view
@@ -83,11 +92,12 @@
     </scroll-view>
   </view>
 
+  <!-- 楼栋信息卡 -->
   <view class="info-card" wx:if="{{selectedBuilding}}">
     <view class="info-head">
-      <view class="info-badge info-badge-building"></view>
+      <view class="info-badge"></view>
       <view class="info-title">{{selectedBuilding.name}}</view>
-      <view class="info-close" bindtap="onCloseCard">×</view>
+      <view class="info-close" bindtap="onCloseCard"></view>
     </view>
     <view class="info-desc">{{selectedBuilding.description}}</view>
     <view class="info-meta">
@@ -95,11 +105,12 @@
     </view>
   </view>
 
+  <!-- 自定义标注点卡片 -->
   <view class="info-card info-card-custom" wx:if="{{selectedCustomPlace}}">
     <view class="info-head">
-      <view class="info-badge info-badge-custom"></view>
+      <view class="info-badge"></view>
       <view class="info-title">{{selectedCustomPlace.name}}</view>
-      <view class="info-close" bindtap="onCloseCard">×</view>
+      <view class="info-close" bindtap="onCloseCard"></view>
     </view>
     <view class="info-desc">自定义标注地点，可重新点击地图移动位置。</view>
     <view class="info-meta">
@@ -113,9 +124,9 @@
   <!-- 目标信息卡 -->
   <view class="info-card info-card-target" wx:if="{{selectedTarget}}">
     <view class="info-head">
-      <view class="info-badge info-badge-target"></view>
+      <view class="info-badge"></view>
       <view class="info-title">{{selectedTarget.name}}</view>
-      <view class="info-close" bindtap="onCloseCard">×</view>
+      <view class="info-close" bindtap="onCloseCard"></view>
     </view>
     <view class="info-desc">长按地图新建的目标地点。</view>
     <view class="info-meta">
