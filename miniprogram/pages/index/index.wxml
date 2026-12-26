@@ -13,7 +13,7 @@
     enable-scroll="{{true}}"
     enable-rotate="{{false}}"
     enable-overlooking="{{false}}"
-    show-compass="{{true}}"
+    show-compass="{{false}}"
     bindmarkertap="onMarkerTap"
     bindregionchange="onRegionChange"
     bindtap="onMapTap"
@@ -29,9 +29,9 @@
     bindtouchcancel="onPressLayerCancel"
   ></view>
 
-  <!-- 右侧悬浮工具栏：高德风格白色圆角卡片分组，高德蓝激活态 -->
+  <!-- 右侧悬浮工具栏：高德同款白色胶囊卡片，高德蓝激活态 -->
   <view class="map-toolbar">
-    <view class="toolbar-card toolbar-zoom">
+    <view class="toolbar-pill toolbar-zoom">
       <view class="zoom-btn" hover-class="zoom-btn-hover" bindtap="onZoomIn">
         <view class="icon-plus"></view>
       </view>
@@ -41,14 +41,14 @@
       </view>
     </view>
 
-    <view class="toolbar-card">
+    <view class="toolbar-pill">
       <view class="tool-btn" hover-class="tool-btn-hover" bindtap="onRecenter">
         <view class="icon-reset"></view>
         <text class="tool-btn-label">复位</text>
       </view>
     </view>
 
-    <view class="toolbar-card" wx:if="{{customMarkerEnabled || longPressTargetEnabled}}">
+    <view class="toolbar-pill" wx:if="{{customMarkerEnabled || longPressTargetEnabled}}">
       <view
         wx:if="{{customMarkerEnabled}}"
         class="tool-btn tool-btn-annotate {{annotating ? 'tool-btn-annotate-active' : ''}}"
@@ -69,15 +69,38 @@
         <text class="tool-btn-label">{{targetPicking ? "退出选点" : "目标"}}</text>
       </view>
     </view>
+
+    <!-- 扫街榜角标（高德首页同款，纯展示） -->
+    <view class="street-rank">
+      <text class="street-rank-top">扫街榜</text>
+      <text class="street-rank-year">2026</text>
+    </view>
   </view>
 
-  <!-- 顶部提示条：高德风格白色悬浮胶囊 -->
+  <!-- 右下悬浮定位/导航胶囊（高德同款，纯展示） -->
+  <view class="map-nav-pill">
+    <view class="nav-btn">
+      <view class="icon-reset"></view>
+    </view>
+    <view class="toolbar-divider"></view>
+    <view class="nav-btn">
+      <view class="icon-arrow"></view>
+    </view>
+  </view>
+
+  <!-- 顶部提示条 -->
   <view wx:if="{{annotating || targetPicking || hintText}}" class="hint-bar {{hintError ? 'hint-bar-error' : ''}}">
     <view class="hint-dot"></view>
     <text class="hint-text">{{hintText}}</text>
   </view>
 
-  <!-- 底部楼栋标签栏：白色悬浮条 + 胶囊 chip -->
+  <!-- 比例尺（高德同款，纯展示） -->
+  <view class="scale-bar">
+    <text class="scale-text">200米</text>
+    <view class="scale-line"></view>
+  </view>
+
+  <!-- 底部楼栋标签栏：白色悬浮圆角卡片，选中项蓝色实心 -->
   <view class="building-bar">
     <scroll-view class="building-scroll" scroll-x enhanced show-scrollbar="{{false}}">
       <view
@@ -134,6 +157,103 @@
     </view>
     <view class="custom-actions">
       <view class="target-delete-btn" hover-class="btn-hover" catchtap="onDeleteTarget">删除目标</view>
+    </view>
+  </view>
+
+  <!-- 高德首页底部面板（搜索栏 + 10 宫格工具 + 路线卡 + 底部导航，纯展示，不绑定任何事件） -->
+  <view class="home-panel">
+    <view class="search-bar">
+      <view class="icon-search"></view>
+      <view class="search-badge">榜</view>
+      <text class="search-text">杭州市渔具店榜</text>
+      <view class="icon-camera"></view>
+      <view class="search-mic">
+        <view class="icon-mic"></view>
+      </view>
+    </view>
+
+    <view class="func-grid">
+      <view class="func-row">
+        <view class="func-item">
+          <view class="func-icon func-blue"><view class="glyph-car"></view></view>
+          <text class="func-label">驾车</text>
+        </view>
+        <view class="func-item">
+          <view class="func-icon func-green"><view class="glyph-bus"></view></view>
+          <text class="func-label">公交地铁</text>
+        </view>
+        <view class="func-item">
+          <view class="func-icon func-red"><view class="glyph-person"></view></view>
+          <text class="func-label">车主服务</text>
+        </view>
+        <view class="func-item">
+          <view class="func-icon func-blue"><view class="glyph-taxi"></view></view>
+          <text class="func-label">打车</text>
+        </view>
+        <view class="func-item">
+          <view class="func-icon func-purple"><view class="glyph-bed"></view></view>
+          <text class="func-label">订酒店</text>
+          <view class="func-badge">订附近</view>
+        </view>
+      </view>
+      <view class="func-row">
+        <view class="func-item">
+          <view class="func-icon-plain"><view class="glyph-plane"></view></view>
+          <text class="func-label">火车票机票</text>
+        </view>
+        <view class="func-item">
+          <view class="func-icon-plain"><text class="glyph-shun">顺</text></view>
+          <text class="func-label">顺风车</text>
+        </view>
+        <view class="func-item">
+          <view class="func-icon-plain"><view class="glyph-bang">榜</view></view>
+          <text class="func-label">高德扫街榜</text>
+        </view>
+        <view class="func-item">
+          <view class="func-icon-plain"><view class="glyph-wheel"></view></view>
+          <text class="func-label">代驾</text>
+        </view>
+        <view class="func-item">
+          <view class="func-icon-plain"><view class="glyph-more"></view></view>
+          <text class="func-label">更多工具</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="route-card">
+      <view class="route-main">
+        <view class="route-title">你要去 <text class="route-dest">杭州东站P1地下停车…</text></view>
+        <view class="route-sub">19.7公里·28分钟</view>
+      </view>
+      <view class="route-actions">
+        <view class="route-close">关闭</view>
+        <view class="route-nav">导航</view>
+      </view>
+      <view class="route-progress"><view class="route-progress-bar"></view></view>
+    </view>
+
+    <view class="bottom-nav">
+      <view class="nav-item nav-item-active">
+        <view class="nav-icon"><view class="glyph-home"></view></view>
+        <text class="nav-label">首页</text>
+      </view>
+      <view class="nav-item">
+        <view class="nav-icon"><view class="icon-pin"></view></view>
+        <text class="nav-label">探索</text>
+      </view>
+      <view class="nav-item">
+        <view class="nav-icon"><text class="glyph-ai">Ai</text></view>
+        <text class="nav-label">长按说话</text>
+      </view>
+      <view class="nav-item">
+        <view class="nav-icon"><view class="glyph-car"></view></view>
+        <text class="nav-label">打车</text>
+      </view>
+      <view class="nav-item">
+        <view class="nav-icon"><view class="glyph-person"></view></view>
+        <text class="nav-label">我的</text>
+        <view class="nav-badge">年报</view>
+      </view>
     </view>
   </view>
 
