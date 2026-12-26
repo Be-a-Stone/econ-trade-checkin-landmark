@@ -100,21 +100,6 @@
     <view class="scale-line"></view>
   </view>
 
-  <!-- 底部楼栋标签栏：白色悬浮圆角卡片，选中项蓝色实心 -->
-  <view class="building-bar">
-    <scroll-view class="building-scroll" scroll-x enhanced show-scrollbar="{{false}}">
-      <view
-        wx:for="{{buildings}}"
-        wx:key="id"
-        class="building-chip {{item.id === selectedId ? 'building-chip-active' : ''}}"
-        data-id="{{item.id}}"
-        bindtap="onBuildingTap"
-      >
-        {{item.name}}
-      </view>
-    </scroll-view>
-  </view>
-
   <!-- 楼栋信息卡 -->
   <view class="info-card" wx:if="{{selectedBuilding}}">
     <view class="info-head">
@@ -240,10 +225,6 @@
       <view class="nav-item">
         <view class="nav-icon"><view class="icon-pin"></view></view>
         <text class="nav-label">探索</text>
-      </view>
-      <view class="nav-item">
-        <view class="nav-icon"><text class="glyph-ai">Ai</text></view>
-        <text class="nav-label">长按说话</text>
       </view>
       <view class="nav-item">
         <view class="nav-icon"><view class="glyph-car"></view></view>

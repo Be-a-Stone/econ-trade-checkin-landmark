@@ -390,45 +390,6 @@ page {
   box-sizing: border-box;
 }
 
-/* ========== 底部楼栋标签栏（顶在高德首页面板上方） ========== */
-.building-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 860rpx;
-  bottom: calc(var(--home-h) + 24rpx);
-  bottom: calc(var(--home-h) + 24rpx + env(safe-area-inset-bottom));
-  z-index: 11;
-}
-
-.building-scroll {
-  white-space: nowrap;
-  padding: 0 24rpx;
-  box-sizing: border-box;
-}
-
-.building-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 76rpx;
-  margin-right: 16rpx;
-  padding: 0 30rpx;
-  border-radius: 24rpx;
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow: var(--amap-shadow);
-  font-size: 26rpx;
-  color: var(--amap-text-1);
-  box-sizing: border-box;
-}
-
-.building-chip-active {
-  background: var(--amap-blue);
-  color: #ffffff;
-  font-weight: 500;
-  box-shadow: 0 6rpx 18rpx rgba(22, 119, 255, 0.36);
-}
-
 /* ========== 悬浮信息卡（高德同款白色圆角模式卡） ========== */
 .info-card {
   position: absolute;
@@ -1111,14 +1072,6 @@ page {
   border-right: 18rpx solid transparent;
   border-bottom: 32rpx solid var(--amap-blue);
   transform: rotate(35deg);
-}
-
-.glyph-ai {
-  font-size: 40rpx;
-  font-weight: 800;
-  color: var(--amap-text-1);
-  line-height: 1;
-  letter-spacing: -1rpx;
 }
 
 .nav-badge {
