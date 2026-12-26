@@ -1,12 +1,21 @@
 // 校园地图基础配置与楼栋标注数据
 // 坐标以浙江经贸职业技术学院（杭州市钱塘区学林街280号）为中心估算，
 // 仅用于第一阶段演示；上线前请在微信开发者工具或腾讯地图坐标拾取器中逐栋校准。
+
+// 学校大门坐标（位于 MAP_BOUNDS 南侧入口附近的估算位置，上线前需按实际位置校准）
+const GATE_COORDINATE = {
+  latitude: 30.3156,
+  longitude: 120.3789,
+};
+
 const CAMPUS = {
   name: "浙江经贸职业技术学院",
-  center: {
-    latitude: 30.3176,
-    longitude: 120.3783,
+  // 学校大门：默认视图与“复位”按钮均定位到大门
+  gate: {
+    name: "学校大门",
+    ...GATE_COORDINATE,
   },
+  center: { ...GATE_COORDINATE },
   defaultScale: 17,
   minScale: 14,
   maxScale: 20,
