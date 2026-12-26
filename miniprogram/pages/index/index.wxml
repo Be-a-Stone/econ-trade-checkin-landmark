@@ -29,23 +29,38 @@
     bindtouchcancel="onPressLayerCancel"
   ></view>
 
+  <!-- 右侧悬浮工具栏：分组白色圆角卡片，蓝色主色激活态 -->
   <view class="map-toolbar">
-    <view class="tool-btn" bindtap="onZoomIn">+</view>
-    <view class="tool-btn" bindtap="onZoomOut">−</view>
-    <view class="tool-btn tool-btn-reset" bindtap="onRecenter">复位</view>
-    <view
-      wx:if="{{customMarkerEnabled}}"
-      class="tool-btn tool-btn-annotate {{annotating ? 'tool-btn-annotate-active' : ''}}"
-      bindtap="onToggleAnnotate"
-    >
-      {{annotating ? "退出标注" : "标注"}}
+    <view class="toolbar-group">
+      <view class="tool-btn" hover-class="tool-btn-hover" bindtap="onZoomIn">+</view>
+      <view class="toolbar-divider"></view>
+      <view class="tool-btn" hover-class="tool-btn-hover" bindtap="onZoomOut">−</view>
     </view>
-    <view
-      wx:if="{{longPressTargetEnabled}}"
-      class="tool-btn tool-btn-target {{targetPicking ? 'tool-btn-target-active' : ''}}"
-      bindtap="onToggleTargetPicking"
-    >
-      {{targetPicking ? "退出选点" : "目标"}}
+
+    <view class="toolbar-group">
+      <view class="tool-btn tool-btn-reset" hover-class="tool-btn-hover" bindtap="onRecenter">复位</view>
+    </view>
+
+    <view class="toolbar-group" wx:if="{{customMarkerEnabled || longPressTargetEnabled}}">
+      <view
+        wx:if="{{customMarkerEnabled}}"
+        class="tool-btn tool-btn-annotate {{annotating ? 'tool-btn-annotate-active' : ''}}"
+        hover-class="tool-btn-hover"
+        bindtap="onToggleAnnotate"
+      >
+        <view class="tool-btn-dot"></view>
+        <text>{{annotating ? "退出标注" : "标注"}}</text>
+      </view>
+      <view wx:if="{{customMarkerEnabled && longPressTargetEnabled}}" class="toolbar-divider"></view>
+      <view
+        wx:if="{{longPressTargetEnabled}}"
+        class="tool-btn tool-btn-target {{targetPicking ? 'tool-btn-target-active' : ''}}"
+        hover-class="tool-btn-hover"
+        bindtap="onToggleTargetPicking"
+      >
+        <view class="tool-btn-dot"></view>
+        <text>{{targetPicking ? "退出选点" : "目标"}}</text>
+      </view>
     </view>
   </view>
 
@@ -53,6 +68,7 @@
     {{hintText}}
   </view>
 
+  <!-- 底部楼栋标签栏：白色悬浮条 + 横向滚动胶囊 -->
   <view class="building-bar">
     <scroll-view class="building-scroll" scroll-x enhanced show-scrollbar="{{false}}">
       <view
@@ -69,6 +85,7 @@
 
   <view class="info-card" wx:if="{{selectedBuilding}}">
     <view class="info-head">
+      <view class="info-badge info-badge-building"></view>
       <view class="info-title">{{selectedBuilding.name}}</view>
       <view class="info-close" bindtap="onCloseCard">×</view>
     </view>
@@ -80,6 +97,7 @@
 
   <view class="info-card info-card-custom" wx:if="{{selectedCustomPlace}}">
     <view class="info-head">
+      <view class="info-badge info-badge-custom"></view>
       <view class="info-title">{{selectedCustomPlace.name}}</view>
       <view class="info-close" bindtap="onCloseCard">×</view>
     </view>
@@ -88,13 +106,14 @@
       坐标：{{selectedCustomPlace.latitude}}, {{selectedCustomPlace.longitude}}
     </view>
     <view class="custom-actions">
-      <view class="custom-clear-btn" bindtap="onClearCustomPlace">清除标注</view>
+      <view class="custom-clear-btn" hover-class="btn-hover" bindtap="onClearCustomPlace">清除标注</view>
     </view>
   </view>
 
   <!-- 目标信息卡 -->
   <view class="info-card info-card-target" wx:if="{{selectedTarget}}">
     <view class="info-head">
+      <view class="info-badge info-badge-target"></view>
       <view class="info-title">{{selectedTarget.name}}</view>
       <view class="info-close" bindtap="onCloseCard">×</view>
     </view>
@@ -103,20 +122,21 @@
       坐标：{{selectedTarget.latitude}}, {{selectedTarget.longitude}}
     </view>
     <view class="custom-actions">
-      <view class="target-delete-btn" catchtap="onDeleteTarget">删除目标</view>
+      <view class="target-delete-btn" hover-class="btn-hover" catchtap="onDeleteTarget">删除目标</view>
     </view>
   </view>
 
   <!-- 快捷选项面板：遮罩与面板层级高于透明触控层，点击按钮使用 catchtap 防止误触底层 -->
   <view class="target-sheet-mask" wx:if="{{pendingTargetPoint}}" catchtap="onCancelTargetPicker" catchtouchmove="noop">
     <view class="target-sheet" catchtap="noop">
+      <view class="target-sheet-handle"></view>
       <view class="target-sheet-title">在此位置新建目标？</view>
       <view class="target-sheet-coord" wx:if="{{pendingTargetPoint}}">
         坐标：{{pendingTargetPoint.latitude}}, {{pendingTargetPoint.longitude}}
       </view>
       <view class="target-sheet-actions">
-        <view class="target-sheet-btn target-sheet-cancel" catchtap="onCancelTargetPicker">取消</view>
-        <view class="target-sheet-btn target-sheet-confirm" catchtap="onConfirmCreateTarget">在此新建目标</view>
+        <view class="target-sheet-btn target-sheet-cancel" hover-class="btn-hover" catchtap="onCancelTargetPicker">取消</view>
+        <view class="target-sheet-btn target-sheet-confirm" hover-class="btn-hover" catchtap="onConfirmCreateTarget">在此新建目标</view>
       </view>
     </view>
   </view>
