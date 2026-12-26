@@ -305,6 +305,36 @@ Page({
     this.selectBuilding(id, true);
   },
 
+  // 底部地标快捷入口：data-id 为 "gate" 时定位到学校大门，为数字楼栋 id 时定位并展示楼栋卡片
+  onQuickLocationTap(e) {
+    const rawId = e.currentTarget.dataset.id;
+    if (rawId === "gate") {
+      this.clearPressTimer();
+      this.setData(
+        {
+          latitude: CAMPUS.gate.latitude,
+          longitude: CAMPUS.gate.longitude,
+          scale: CAMPUS.focusScale,
+          selectedBuilding: null,
+          selectedCustomPlace: null,
+          selectedTarget: null,
+          targetPicking: false,
+          pendingTargetPoint: null,
+          hintText: "",
+          hintError: false,
+        },
+        () => {
+          this.updateMarkers(0);
+        },
+      );
+      return;
+    }
+    const id = Number(rawId);
+    if (Number.isFinite(id)) {
+      this.selectBuilding(id, true);
+    }
+  },
+
   selectBuilding(id, focus) {
     const building = BUILDINGS.find((item) => item.id === id);
     if (!building) return;

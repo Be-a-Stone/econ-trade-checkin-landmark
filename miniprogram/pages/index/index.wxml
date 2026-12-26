@@ -31,16 +31,6 @@
 
   <!-- 右侧悬浮工具栏：高德同款白色胶囊卡片，高德蓝激活态 -->
   <view class="map-toolbar">
-    <view class="toolbar-pill toolbar-zoom">
-      <view class="zoom-btn" hover-class="zoom-btn-hover" bindtap="onZoomIn">
-        <view class="icon-plus"></view>
-      </view>
-      <view class="toolbar-divider"></view>
-      <view class="zoom-btn" hover-class="zoom-btn-hover" bindtap="onZoomOut">
-        <view class="icon-minus"></view>
-      </view>
-    </view>
-
     <view class="toolbar-pill">
       <view class="tool-btn" hover-class="tool-btn-hover" bindtap="onRecenter">
         <view class="icon-reset"></view>
@@ -145,7 +135,7 @@
     </view>
   </view>
 
-  <!-- 高德首页底部面板（搜索栏 + 10 宫格工具 + 路线卡 + 底部导航，纯展示，不绑定任何事件） -->
+  <!-- 底部面板：搜索栏（纯展示）+ 校园地标快捷入口（点击定位到对应地标）+ 底部导航 -->
   <view class="home-panel">
     <view class="search-bar">
       <view class="icon-search"></view>
@@ -159,62 +149,49 @@
 
     <view class="func-grid">
       <view class="func-row">
-        <view class="func-item">
-          <view class="func-icon func-blue"><view class="glyph-car"></view></view>
-          <text class="func-label">驾车</text>
+        <view class="func-item" hover-class="func-item-hover" data-id="gate" bindtap="onQuickLocationTap">
+          <view class="func-icon func-blue"><text class="glyph-char">门</text></view>
+          <text class="func-label">大门</text>
         </view>
-        <view class="func-item">
-          <view class="func-icon func-green"><view class="glyph-bus"></view></view>
-          <text class="func-label">公交地铁</text>
+        <view class="func-item" hover-class="func-item-hover" data-id="2" bindtap="onQuickLocationTap">
+          <view class="func-icon func-green"><text class="glyph-char">书</text></view>
+          <text class="func-label">图书馆</text>
         </view>
-        <view class="func-item">
-          <view class="func-icon func-red"><view class="glyph-person"></view></view>
-          <text class="func-label">车主服务</text>
+        <view class="func-item" hover-class="func-item-hover" data-id="3" bindtap="onQuickLocationTap">
+          <view class="func-icon func-red"><text class="glyph-char">教</text></view>
+          <text class="func-label">第一教学楼</text>
         </view>
-        <view class="func-item">
-          <view class="func-icon func-blue"><view class="glyph-taxi"></view></view>
-          <text class="func-label">打车</text>
+        <view class="func-item" hover-class="func-item-hover" data-id="4" bindtap="onQuickLocationTap">
+          <view class="func-icon func-purple"><text class="glyph-char">教</text></view>
+          <text class="func-label">第二教学楼</text>
         </view>
-        <view class="func-item">
-          <view class="func-icon func-purple"><view class="glyph-bed"></view></view>
-          <text class="func-label">订酒店</text>
-          <view class="func-badge">订附近</view>
+        <view class="func-item" hover-class="func-item-hover" data-id="6" bindtap="onQuickLocationTap">
+          <view class="func-icon func-orange"><text class="glyph-char">体</text></view>
+          <text class="func-label">体育馆</text>
         </view>
       </view>
       <view class="func-row">
-        <view class="func-item">
-          <view class="func-icon-plain"><view class="glyph-plane"></view></view>
-          <text class="func-label">火车票机票</text>
+        <view class="func-item" hover-class="func-item-hover" data-id="7" bindtap="onQuickLocationTap">
+          <view class="func-icon-plain"><text class="glyph-char glyph-char-plain">食</text></view>
+          <text class="func-label">学生食堂</text>
         </view>
-        <view class="func-item">
-          <view class="func-icon-plain"><text class="glyph-shun">顺</text></view>
-          <text class="func-label">顺风车</text>
+        <view class="func-item" hover-class="func-item-hover" data-id="5" bindtap="onQuickLocationTap">
+          <view class="func-icon-plain"><text class="glyph-char glyph-char-plain">实</text></view>
+          <text class="func-label">实训楼</text>
         </view>
-        <view class="func-item">
-          <view class="func-icon-plain"><view class="glyph-bang">榜</view></view>
-          <text class="func-label">高德扫街榜</text>
+        <view class="func-item" hover-class="func-item-hover" data-id="8" bindtap="onQuickLocationTap">
+          <view class="func-icon-plain"><text class="glyph-char glyph-char-plain">活</text></view>
+          <text class="func-label">学生活动中心</text>
         </view>
-        <view class="func-item">
-          <view class="func-icon-plain"><view class="glyph-wheel"></view></view>
-          <text class="func-label">代驾</text>
+        <view class="func-item" hover-class="func-item-hover" data-id="1" bindtap="onQuickLocationTap">
+          <view class="func-icon-plain"><text class="glyph-char glyph-char-plain">行</text></view>
+          <text class="func-label">行政楼</text>
         </view>
-        <view class="func-item">
-          <view class="func-icon-plain"><view class="glyph-more"></view></view>
-          <text class="func-label">更多工具</text>
+        <view class="func-item" hover-class="func-item-hover" bindtap="onRecenter">
+          <view class="func-icon-plain"><text class="glyph-char glyph-char-plain">全</text></view>
+          <text class="func-label">全部地标</text>
         </view>
       </view>
-    </view>
-
-    <view class="route-card">
-      <view class="route-main">
-        <view class="route-title">你要去 <text class="route-dest">杭州东站P1地下停车…</text></view>
-        <view class="route-sub">19.7公里·28分钟</view>
-      </view>
-      <view class="route-actions">
-        <view class="route-close">关闭</view>
-        <view class="route-nav">导航</view>
-      </view>
-      <view class="route-progress"><view class="route-progress-bar"></view></view>
     </view>
 
     <view class="bottom-nav">
@@ -225,10 +202,6 @@
       <view class="nav-item">
         <view class="nav-icon"><view class="icon-pin"></view></view>
         <text class="nav-label">探索</text>
-      </view>
-      <view class="nav-item">
-        <view class="nav-icon"><view class="glyph-car"></view></view>
-        <text class="nav-label">打车</text>
       </view>
       <view class="nav-item">
         <view class="nav-icon"><view class="glyph-person"></view></view>

@@ -84,57 +84,10 @@ page {
   box-shadow: var(--amap-shadow);
 }
 
-.toolbar-zoom {
-  width: 84rpx;
-}
-
 .toolbar-divider {
   width: 44rpx;
   height: 2rpx;
   background: var(--amap-divider);
-}
-
-.zoom-btn {
-  width: 84rpx;
-  height: 84rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--amap-text-1);
-}
-
-.zoom-btn-hover {
-  background: var(--amap-press-bg);
-}
-
-.icon-plus,
-.icon-minus {
-  position: relative;
-  width: 40rpx;
-  height: 40rpx;
-}
-
-.icon-plus::before,
-.icon-plus::after,
-.icon-minus::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  background: currentColor;
-  border-radius: 3rpx;
-  transform: translate(-50%, -50%);
-}
-
-.icon-plus::before,
-.icon-minus::before {
-  width: 32rpx;
-  height: 5rpx;
-}
-
-.icon-plus::after {
-  width: 5rpx;
-  height: 32rpx;
 }
 
 .tool-btn {
@@ -695,9 +648,16 @@ page {
 .func-item {
   position: relative;
   width: 20%;
+  padding: 8rpx 0 4rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
+  border-radius: 20rpx;
+  box-sizing: border-box;
+}
+
+.func-item-hover {
+  background: var(--amap-press-bg);
 }
 
 .func-icon {
@@ -725,6 +685,10 @@ page {
   background: #8b5cf6;
 }
 
+.func-orange {
+  background: #ff8a00;
+}
+
 .func-icon-plain {
   width: 92rpx;
   height: 92rpx;
@@ -740,65 +704,16 @@ page {
   white-space: nowrap;
 }
 
-.func-badge {
-  position: absolute;
-  top: -10rpx;
-  right: 4rpx;
-  padding: 3rpx 12rpx;
-  border-radius: 999rpx;
-  background: #ff3b30;
+/* 地标图标：彩色圆底 + 单字，简洁清晰 */
+.glyph-char {
+  font-size: 42rpx;
+  font-weight: 700;
   color: #ffffff;
-  font-size: 19rpx;
-  line-height: 1.3;
-  border: 2rpx solid #ffffff;
-  white-space: nowrap;
+  line-height: 1;
 }
 
-/* 网格图标（纯 CSS 简笔） */
-.glyph-car {
-  position: relative;
-  width: 42rpx;
-  height: 22rpx;
-  border-radius: 8rpx;
-  background: #ffffff;
-}
-
-.glyph-car::before,
-.glyph-car::after {
-  content: "";
-  position: absolute;
-  bottom: -6rpx;
-  width: 10rpx;
-  height: 10rpx;
-  border-radius: 50%;
-  background: #ffffff;
-}
-
-.glyph-car::before {
-  left: 6rpx;
-}
-
-.glyph-car::after {
-  right: 6rpx;
-}
-
-.glyph-bus {
-  position: relative;
-  width: 32rpx;
-  height: 38rpx;
-  border-radius: 8rpx;
-  background: #ffffff;
-}
-
-.glyph-bus::before {
-  content: "";
-  position: absolute;
-  left: 6rpx;
-  right: 6rpx;
-  top: 6rpx;
-  height: 12rpx;
-  border-radius: 3rpx;
-  background: #27b96a;
+.glyph-char-plain {
+  color: var(--amap-text-1);
 }
 
 .glyph-person {
@@ -831,106 +746,6 @@ page {
   transform: translateX(-50%);
 }
 
-.glyph-taxi {
-  position: relative;
-  width: 40rpx;
-  height: 22rpx;
-  border-radius: 8rpx;
-  background: #ffffff;
-}
-
-.glyph-taxi::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -10rpx;
-  width: 14rpx;
-  height: 10rpx;
-  border-radius: 6rpx 6rpx 0 0;
-  background: #ffffff;
-  transform: translateX(-50%);
-}
-
-.glyph-bed {
-  position: relative;
-  width: 40rpx;
-  height: 20rpx;
-  border-radius: 4rpx;
-  background: #ffffff;
-}
-
-.glyph-bed::before {
-  content: "";
-  position: absolute;
-  left: -4rpx;
-  top: -10rpx;
-  width: 8rpx;
-  height: 30rpx;
-  border-radius: 4rpx;
-  background: #ffffff;
-}
-
-.glyph-plane {
-  width: 0;
-  height: 0;
-  border-left: 20rpx solid transparent;
-  border-right: 20rpx solid transparent;
-  border-bottom: 40rpx solid var(--amap-text-1);
-  transform: rotate(90deg) scaleX(0.55);
-}
-
-.glyph-shun {
-  font-size: 44rpx;
-  font-weight: 600;
-  color: var(--amap-text-1);
-  line-height: 1;
-}
-
-.glyph-bang {
-  width: 56rpx;
-  height: 56rpx;
-  border-radius: 50%;
-  background: #ffb300;
-  color: #ffffff;
-  font-size: 32rpx;
-  font-weight: 800;
-  line-height: 56rpx;
-  text-align: center;
-}
-
-.glyph-wheel {
-  position: relative;
-  width: 42rpx;
-  height: 42rpx;
-  border-radius: 50%;
-  border: 6rpx solid var(--amap-text-1);
-  box-sizing: border-box;
-}
-
-.glyph-wheel::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 26rpx;
-  height: 5rpx;
-  border-radius: 3rpx;
-  background: var(--amap-text-1);
-  transform: translate(-50%, -50%);
-}
-
-.glyph-wheel::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 5rpx;
-  height: 26rpx;
-  border-radius: 3rpx;
-  background: var(--amap-text-1);
-  transform: translate(-50%, -50%);
-}
-
 .glyph-more {
   width: 10rpx;
   height: 10rpx;
@@ -939,91 +754,6 @@ page {
   box-shadow: 22rpx 0 0 var(--amap-text-1), 0 22rpx 0 var(--amap-text-1), 22rpx 22rpx 0 var(--amap-text-1);
   margin-right: 22rpx;
   margin-bottom: 22rpx;
-}
-
-/* 路线推荐卡 */
-.route-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin-top: 4rpx;
-  padding: 28rpx 28rpx 36rpx;
-  border-radius: 28rpx;
-  border: 2rpx solid #eef0f3;
-  background: #ffffff;
-  box-shadow: 0 8rpx 28rpx rgba(0, 0, 0, 0.1);
-  box-sizing: border-box;
-}
-
-.route-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.route-title {
-  font-size: 30rpx;
-  font-weight: 700;
-  color: var(--amap-text-1);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.route-dest {
-  color: var(--amap-blue);
-}
-
-.route-sub {
-  margin-top: 10rpx;
-  font-size: 24rpx;
-  color: var(--amap-text-3);
-}
-
-.route-actions {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  margin-left: 16rpx;
-}
-
-.route-close {
-  padding: 16rpx 28rpx;
-  border-radius: 999rpx;
-  background: #f2f3f5;
-  color: var(--amap-text-1);
-  font-size: 26rpx;
-  font-weight: 500;
-  line-height: 1.2;
-}
-
-.route-nav {
-  padding: 16rpx 36rpx;
-  border-radius: 999rpx;
-  background: var(--amap-blue);
-  color: #ffffff;
-  font-size: 26rpx;
-  font-weight: 600;
-  line-height: 1.2;
-  box-shadow: 0 6rpx 16rpx rgba(22, 119, 255, 0.3);
-}
-
-.route-progress {
-  position: absolute;
-  left: 28rpx;
-  right: 28rpx;
-  bottom: 14rpx;
-  height: 6rpx;
-  border-radius: 999rpx;
-  background: #e9ecf0;
-  overflow: hidden;
-}
-
-.route-progress-bar {
-  width: 62%;
-  height: 100%;
-  border-radius: 999rpx;
-  background: #1fc25e;
 }
 
 /* 底部导航 */
