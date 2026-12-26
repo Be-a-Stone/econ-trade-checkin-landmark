@@ -77,9 +77,9 @@
     </view>
   </view>
 
-  <!-- 右下悬浮定位/导航胶囊（高德同款，纯展示） -->
+  <!-- 右下悬浮定位/导航胶囊（定位按钮：校园内时回到我的位置；导航按钮纯展示） -->
   <view class="map-nav-pill">
-    <view class="nav-btn">
+    <view class="nav-btn" hover-class="tool-btn-hover" bindtap="onLocateUser">
       <view class="icon-reset"></view>
     </view>
     <view class="toolbar-divider"></view>

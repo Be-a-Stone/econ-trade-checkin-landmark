@@ -63,6 +63,18 @@ const TARGET_LOCATE_FAIL = "当前位置获取失败，请重试";
 const TARGET_OUT_OF_BOUNDS = "所选位置超出可创建目标范围";
 const TARGET_CREATE_FAIL = "新建目标失败，请重试";
 const TARGET_CREATED = "已新建目标";
+const LOCATE_FAIL = "定位失败，请检查定位权限后重试";
+const LOCATE_OUT_OF_CAMPUS = "当前不在校园范围内，暂不显示你的位置";
+// 自定义“我的位置”蓝点 marker（避开楼栋 1–8、自定义点 10001、目标 20000+）
+const USER_LOCATION_MARKER_ID = 30001;
+const USER_LOCATION_HALO_MARKER_ID = 30002;
+const USER_LOCATION_ICON = "/images/map/location-dot.png";
+const USER_LOCATION_HALO_ICON = "/images/map/location-halo.png";
+const USER_LOCATION_DOT_SIZE = 22;
+const USER_LOCATION_HALO_SIZE = 60;
+// 底部高德首页面板高度（rpx，与 index.wxss 的 --home-h 保持一致）。
+// 地图中心点会被偏移到面板上方可见区域的中点，避免“我的位置”蓝点被面板遮挡。
+const HOME_PANEL_HEIGHT_RPX = 812;
 
 Page({
   data: {
@@ -85,6 +97,8 @@ Page({
     pendingTargetPoint: null,
     targets: [],
     selectedTarget: null,
+    // 仅当定位结果落在校园范围（MAP_BOUNDS）内时才显示“我的位置”蓝点
+    showLocation: false,
   },
 
   onLoad() {
@@ -97,6 +111,80 @@ Page({
 
   onReady() {
     this.mapCtx = wx.createMapContext(MAP_ID, this);
+    this.applyCenterOffset();
+  },
+
+  // 把地图中心点偏移到“底部面板上方可见区域”的中点（setCenterOffset 取值范围 0.25~0.75）。
+  // 这样定位、复位等以中心点对齐的操作都落在用户真正看得见的位置，蓝点不会被面板盖住。
+  applyCenterOffset() {
+    if (!this.mapCtx || typeof this.mapCtx.setCenterOffset !== "function") return;
+    const info =
+      (typeof wx.getWindowInfo === "function" && wx.getWindowInfo()) ||
+      wx.getSystemInfoSync();
+    const windowHeight = info.windowHeight || 667;
+    const windowWidth = info.windowWidth || 375;
+    const panelHeight = (HOME_PANEL_HEIGHT_RPX * windowWidth) / 750;
+    const visibleHeight = Math.max(0, windowHeight - panelHeight);
+    const ratio = Math.min(0.75, Math.max(0.25, visibleHeight / 2 / windowHeight));
+    this.mapCtx.setCenterOffset({ offset: [0.5, Number(ratio.toFixed(3))] });
+  },
+
+  onShow() {
+    this.refreshUserLocation();
+  },
+
+  // 获取当前位置（GCJ-02），仅在校园范围内时在地图上显示“我的位置”蓝点
+  refreshUserLocation(silent) {
+    wx.getLocation({
+      type: "gcj02",
+      success: (res) => {
+        const latitude = Number(res && res.latitude);
+        const longitude = Number(res && res.longitude);
+        const inCampus =
+          Number.isFinite(latitude) &&
+          Number.isFinite(longitude) &&
+          isWithinBounds(latitude, longitude, MAP_BOUNDS);
+        this.setUserLocation(inCampus ? { latitude, longitude } : null);
+        if (!inCampus && !silent) {
+          wx.showToast({ title: LOCATE_OUT_OF_CAMPUS, icon: "none" });
+        }
+      },
+      fail: () => {
+        this.setUserLocation(null);
+        if (!silent) {
+          wx.showToast({ title: LOCATE_FAIL, icon: "none" });
+        }
+      },
+    });
+  },
+
+  // 右下定位按钮：重新定位；在校园内时把地图移到我的位置
+  onLocateUser() {
+    wx.getLocation({
+      type: "gcj02",
+      success: (res) => {
+        const latitude = Number(res && res.latitude);
+        const longitude = Number(res && res.longitude);
+        const inCampus =
+          Number.isFinite(latitude) &&
+          Number.isFinite(longitude) &&
+          isWithinBounds(latitude, longitude, MAP_BOUNDS);
+        this.setUserLocation(inCampus ? { latitude, longitude } : null);
+        if (inCampus) {
+          this.setData({
+            latitude,
+            longitude,
+            scale: CAMPUS.focusScale,
+          });
+        } else {
+          wx.showToast({ title: LOCATE_OUT_OF_CAMPUS, icon: "none" });
+        }
+      },
+      fail: () => {
+        this.setUserLocation(null);
+        wx.showToast({ title: LOCATE_FAIL, icon: "none" });
+      },
+    });
   },
 
   onHide() {
@@ -114,13 +202,56 @@ Page({
         ...buildMarkers(BUILDINGS, selectedId),
         ...buildCustomMarkers(this.data.customPlaces, selectedId),
         ...buildTargetMarkers(this.data.targets, selectedId),
+        ...this.buildUserLocationMarkers(),
       ],
     });
+  },
+
+  // 在校园内时叠加一个醒目的大蓝点表示“我的位置”：外圈半透明光晕 + 内圈纯蓝实心点
+  buildUserLocationMarkers() {
+    if (!this.data.showLocation || !this.userLocation) return [];
+    const { latitude, longitude } = this.userLocation;
+    return [
+      {
+        id: USER_LOCATION_HALO_MARKER_ID,
+        latitude,
+        longitude,
+        iconPath: USER_LOCATION_HALO_ICON,
+        width: USER_LOCATION_HALO_SIZE,
+        height: USER_LOCATION_HALO_SIZE,
+        anchor: { x: 0.5, y: 0.5 },
+        zIndex: 98,
+      },
+      {
+        id: USER_LOCATION_MARKER_ID,
+        latitude,
+        longitude,
+        iconPath: USER_LOCATION_ICON,
+        width: USER_LOCATION_DOT_SIZE,
+        height: USER_LOCATION_DOT_SIZE,
+        anchor: { x: 0.5, y: 0.5 },
+        zIndex: 99,
+      },
+    ];
+  },
+
+  // 更新蓝点显示状态并同步 markers
+  setUserLocation(location) {
+    this.userLocation = location || null;
+    const showLocation = !!this.userLocation;
+    if (this.data.showLocation === showLocation) {
+      this.updateMarkers(this.data.selectedId);
+    } else {
+      this.setData({ showLocation }, () => {
+        this.updateMarkers(this.data.selectedId);
+      });
+    }
   },
 
   // 点击地图上的标记：目标展示目标卡片，自定义标记展示自定义点卡片，楼栋展示楼栋卡片
   onMarkerTap(e) {
     const id = Number(e.detail.markerId);
+    if (id === USER_LOCATION_MARKER_ID || id === USER_LOCATION_HALO_MARKER_ID) return;
     const target = findTargetById(this.data.targets, id);
     if (target) {
       this.selectTarget(target);
