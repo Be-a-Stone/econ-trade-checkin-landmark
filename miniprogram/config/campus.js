@@ -1,37 +1,42 @@
 // 校园地图基础配置与楼栋标注数据
-// 坐标以浙江经贸职业技术学院（杭州市钱塘区学林街280号）为中心估算，
-// 仅用于第一阶段演示；上线前请在微信开发者工具或腾讯地图坐标拾取器中逐栋校准。
+// 坐标系说明：微信 <map> 组件与腾讯地图使用 GCJ-02，因此本文件所有坐标均为 GCJ-02。
+// 数值基于 OpenStreetMap 校园轮廓与周边道路（WGS-84）经 WGS84→GCJ02 转换得到，
+// 仅用于演示；上线前请在腾讯地图坐标拾取器或微信开发者工具中逐点校准。
 
-// 学校大门坐标（位于 MAP_BOUNDS 南侧入口附近的估算位置，上线前需按实际位置校准）
+// 学校大门坐标（校园南缘学林街一侧入口，GCJ-02，位于 MAP_BOUNDS 内）
 const GATE_COORDINATE = {
-  latitude: 30.3156,
-  longitude: 120.3789,
+  latitude: 30.31405,
+  longitude: 120.38293,
 };
 
 const CAMPUS = {
   name: "浙江经贸职业技术学院",
-  // 学校大门：默认视图与“复位”按钮均定位到大门
+  // 学校大门：位于校园南缘，仅作展示/后续导航参考，与默认中心分开配置
   gate: {
     name: "学校大门",
     ...GATE_COORDINATE,
   },
-  center: { ...GATE_COORDINATE },
+  // 地图默认中心：校园建成区中部（GCJ-02 校园轮廓内点），复位按钮回到这里
+  center: {
+    latitude: 30.31545,
+    longitude: 120.3822,
+  },
   defaultScale: 17,
   minScale: 14,
   maxScale: 20,
   focusScale: 19,
 };
 
-// 地图可浏览的边界范围（浙江金茂 / 校园核心区域）。
+// 地图可浏览的边界范围（GCJ-02，覆盖整个校园轮廓并略留余量）。
 // 用户拖动或缩放使视口超出该矩形时，页面会自动把地图拉回范围内。
 const MAP_BOUNDS = {
   southwest: {
-    latitude: 30.3152,
-    longitude: 120.3745,
+    latitude: 30.3135,
+    longitude: 120.3786,
   },
   northeast: {
-    latitude: 30.3202,
-    longitude: 120.382,
+    latitude: 30.3186,
+    longitude: 120.3858,
   },
 };
 
@@ -40,57 +45,57 @@ const BUILDINGS = [
   {
     id: 1,
     name: "行政楼",
-    latitude: 30.3183,
-    longitude: 120.3788,
+    latitude: 30.316028,
+    longitude: 120.383395,
     description: "校园北侧主楼，门前广场视野开阔，适合拍摄建筑外立面。",
   },
   {
     id: 2,
     name: "图书馆",
-    latitude: 30.3179,
-    longitude: 120.3778,
+    latitude: 30.315627,
+    longitude: 120.382394,
     description: "校园中心地标，玻璃幕墙与台阶是常见的人像与建筑构图取景位。",
   },
   {
     id: 3,
     name: "第一教学楼",
-    latitude: 30.3174,
-    longitude: 120.3773,
+    latitude: 30.315126,
+    longitude: 120.381894,
     description: "西侧教学楼，连廊和窗格光影适合日常校园风拍摄。",
   },
   {
     id: 4,
     name: "第二教学楼",
-    latitude: 30.317,
-    longitude: 120.3781,
+    latitude: 30.314727,
+    longitude: 120.382694,
     description: "中部教学楼，课间人流与走廊纵深可作纪实题材。",
   },
   {
     id: 5,
     name: "实训楼",
-    latitude: 30.3168,
-    longitude: 120.3789,
+    latitude: 30.314528,
+    longitude: 120.383495,
     description: "东侧实训区域，现代风格外立面适合几何线条构图。",
   },
   {
     id: 6,
     name: "体育馆",
-    latitude: 30.3163,
-    longitude: 120.3774,
+    latitude: 30.31445,
+    longitude: 120.382,
     description: "校园南侧运动场馆，操场看台与跑道适合运动主题拍摄。",
   },
   {
     id: 7,
     name: "学生食堂",
-    latitude: 30.3165,
-    longitude: 120.3783,
+    latitude: 30.314227,
+    longitude: 120.382895,
     description: "生活区中心，傍晚灯光与烟火气适合生活感记录。",
   },
   {
     id: 8,
     name: "学生活动中心",
-    latitude: 30.3169,
-    longitude: 120.3794,
+    latitude: 30.314628,
+    longitude: 120.383995,
     description: "社团活动聚集地，活动海报墙与走廊适合人文题材。",
   },
 ];
