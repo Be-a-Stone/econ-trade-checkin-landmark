@@ -1,0 +1,113 @@
+name: Bug 报告 / 问题反馈
+description: 测试中发现功能异常、界面错误、兼容性问题或崩溃时使用
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题。提交前请先搜索是否已有相同 Issue，并尽量提供可复现步骤、截图和日志。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 请简要说明发生了什么问题。
+      placeholder: 例如：点击楼栋标签后地图没有放大定位，页面无任何反馈。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 请按顺序列出操作步骤，越具体越容易定位问题。
+      placeholder: |
+        1. 打开小程序首页
+        2. 点击...
+        3. 观察...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+      description: 你认为正确表现应该是什么？
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 实际发生了什么？如有报错信息请一并粘贴。
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: 发生频率
+      description: 该问题复现的稳定程度。
+      options:
+        - 必现
+        - 偶现
+        - 仅出现一次
+        - 不确定
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: 严重程度
+      description: 该问题对使用或测试流程的影响程度。
+      options:
+        - 阻塞测试
+        - 严重影响
+        - 一般问题
+        - 轻微问题
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 测试环境
+      description: 请填写设备型号、系统版本、微信版本、基础库版本以及测试的小程序版本/commit。
+      placeholder: |
+        - 设备型号：例如 iPhone 15 / 小米 14
+        - 系统版本：例如 iOS 18.2
+        - 微信版本：例如 8.0.50
+        - 基础库版本：例如 3.7.0
+        - 小程序版本/commit：例如 main 分支 3abf3b4 / 开发版 / 体验版
+    validations:
+      required: true
+
+  - type: input
+    id: test_account
+    attributes:
+      label: 测试账号或入口（可选）
+      description: 如果问题只在特定账号、角色或页面入口出现，请填写。
+      placeholder: 例如：体验版，扫码进入首页
+
+  - type: textarea
+    id: attachments
+    attributes:
+      label: 截图、录屏或日志（可选）
+      description: 可直接将截图或录屏拖入本输入框，并粘贴控制台报错或日志。
+      placeholder: 拖拽图片到此处，或粘贴报错日志。
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 确认事项
+      options:
+        - label: 我已搜索过现有 Issue，确认不是重复问题
+          required: true
+        - label: 我已提供可复现步骤、预期结果和实际结果
+          required: true
+        - label: 我已尽量提供测试环境和截图/日志
+          required: false
