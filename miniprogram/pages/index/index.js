@@ -1,16 +1,16 @@
 // pages/index/index.js —— 校园 2D 地图主页
-const { CAMPUS, BUILDINGS, MAP_BOUNDS } = require("../../config/campus");
-const { OVERLAY_AREAS, OVERLAY_ROADS } = require("../../config/campusGeometry");
-const { buildMarkers, buildOverlay } = require("../../utils/map");
+const { CAMPUS, BUILDINGS } = require("../../config/campus");
+const { OVERLAY_AREAS, OVERLAY_ROADS, OVERLAY_DETAILS } = require("../../config/campusGeometry");
+const { MAP_LABELS } = require("../../config/mapLabels");
+const { LABEL_MARKER_ID_BASE, buildMarkers, buildLabelMarkers, buildOverlay } = require("../../utils/map");
 
 // 校园矢量叠加层（高德风色块），在页面加载时由静态配置一次性转换
-const MAP_OVERLAY = buildOverlay(OVERLAY_AREAS, OVERLAY_ROADS);
+const MAP_OVERLAY = buildOverlay(OVERLAY_AREAS, OVERLAY_ROADS, OVERLAY_DETAILS);
 
 // 自定义标注依赖成员 A 的公共模块（config/features.js、utils/customMarker.js）。
 // 在 A 的分支合入 dev 之前，页面降级为功能关闭状态，现有楼栋地图行为保持不变。
 let isFeatureEnabled = () => false;
 let CUSTOM_MARKER_ID = 10001;
-let isWithinBounds = () => false;
 let createCustomPlace = () => null;
 let buildCustomMarkers = () => [];
 try {
@@ -21,7 +21,6 @@ try {
 try {
   ({
     CUSTOM_MARKER_ID,
-    isWithinBounds,
     createCustomPlace,
     buildCustomMarkers,
   } = require("../../utils/customMarker"));
@@ -61,14 +60,11 @@ const MAP_ID = "campusMap";
 // 判定视口是否越界时允许的坐标误差（约 0.1 米）
 const BOUNDS_EPSILON = 0.000001;
 const ANNOTATE_HINT = "点击地图选择标注位置";
-const OUT_OF_BOUNDS_HINT = "所选位置超出可标注范围，请在地图范围内重新选择";
 const PICK_TARGET_HINT = "长按地图位置新建目标";
 const TARGET_LOCATE_FAIL = "当前位置获取失败，请重试";
-const TARGET_OUT_OF_BOUNDS = "所选位置超出可创建目标范围";
 const TARGET_CREATE_FAIL = "新建目标失败，请重试";
 const TARGET_CREATED = "已新建目标";
 const LOCATE_FAIL = "定位失败，请检查定位权限后重试";
-const LOCATE_OUT_OF_CAMPUS = "当前不在校园范围内，暂不显示你的位置";
 // 自定义“我的位置”蓝点 marker（避开楼栋 1–8、自定义点 10001、目标 20000+）
 const USER_LOCATION_MARKER_ID = 30001;
 const USER_LOCATION_HALO_MARKER_ID = 30002;
@@ -79,6 +75,32 @@ const USER_LOCATION_HALO_SIZE = 60;
 // 底部面板（两行地标宫格 + 底部导航）高度（rpx，与 index.wxss 的 --home-h 保持一致）。
 // 地图中心点会被偏移到面板上方可见区域的中点，避免“我的位置”蓝点被面板遮挡。
 const HOME_PANEL_HEIGHT_RPX = 570;
+
+const USER_STORAGE_KEY = "photoMapUser";
+
+// 生成底部导航的激活样式类
+function navActiveFor(nav) {
+  return {
+    home: nav === "home" ? "nav-item-active" : "",
+    explore: nav === "explore" ? "nav-item-active" : "",
+    mine: nav === "mine" ? "nav-item-active" : "",
+  };
+}
+
+function readStoredUser() {
+  try {
+    const user = wx.getStorageSync(USER_STORAGE_KEY);
+    if (user && user.loggedIn === true) {
+      return {
+        loggedIn: true,
+        nickName: user.nickName || "微信用户",
+      };
+    }
+  } catch (err) {
+    // 本地缓存不可用时按未登录处理
+  }
+  return { loggedIn: false, nickName: "" };
+}
 
 Page({
   data: {
@@ -103,15 +125,29 @@ Page({
     pendingTargetPoint: null,
     targets: [],
     selectedTarget: null,
-    // 仅当定位结果落在校园范围（MAP_BOUNDS）内时才显示“我的位置”蓝点
+    // 长按选点模式入口按钮的高亮态（跟随 targetPicking，单独维护以配合 hover-class 按压反馈）
+    targetPickingHover: "",
+    // 底部导航当前激活项：home | explore | mine；explore / mine 对应从底部拉起的抽屉
+    activeNav: "home",
+    // 导航项激活样式类（预先算好，模板里只做取值）
+    navActive: { home: "nav-item-active", explore: "", mine: "" },
+    // 探索抽屉里的风景照占位卡片数量（图片上传前先显示 9 个空白位）
+    exploreSlots: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    // 微信账号登录态（默认未登录，不影响地图与其他功能使用）
+    loggedIn: false,
+    nickName: "",
+    // 是否正在显示“我的位置”蓝点（定位成功即显示，不再限制在校园范围内）
     showLocation: false,
   },
 
   onLoad() {
+    const user = readStoredUser();
     this.applyState(
       {
         customMarkerEnabled: isFeatureEnabled("customMarker"),
         longPressTargetEnabled: isFeatureEnabled("longPressTarget"),
+        loggedIn: user.loggedIn,
+        nickName: user.nickName,
       },
       0,
     );
@@ -145,8 +181,8 @@ Page({
     this.refreshUserLocation();
   },
 
-  // 获取当前位置（GCJ-02），仅在校园范围内时在地图上显示“我的位置”蓝点。
-  // 进入页面时的自动刷新保持静默：失败或不在校园都不弹 toast，避免每次回到页面都被提示打扰；
+  // 获取当前位置（GCJ-02），定位成功即在地图上显示“我的位置”蓝点（不限校园范围）。
+  // 进入页面时的自动刷新保持静默：失败不弹 toast，避免每次回到页面都被提示打扰；
   // 需要明确提示用户的情况由点击定位按钮的 onLocateUser 负责。
   refreshUserLocation() {
     wx.getLocation({
@@ -154,11 +190,8 @@ Page({
       success: (res) => {
         const latitude = Number(res && res.latitude);
         const longitude = Number(res && res.longitude);
-        const inCampus =
-          Number.isFinite(latitude) &&
-          Number.isFinite(longitude) &&
-          isWithinBounds(latitude, longitude, MAP_BOUNDS);
-        this.setUserLocation(inCampus ? { latitude, longitude } : null);
+        const valid = Number.isFinite(latitude) && Number.isFinite(longitude);
+        this.setUserLocation(valid ? { latitude, longitude } : null);
       },
       fail: () => {
         this.setUserLocation(null);
@@ -166,26 +199,23 @@ Page({
     });
   },
 
-  // 右下定位按钮：重新定位；在校园内时把地图移到我的位置
+  // 右下定位按钮：重新定位并把地图移到我的位置
   onLocateUser() {
     wx.getLocation({
       type: "gcj02",
       success: (res) => {
         const latitude = Number(res && res.latitude);
         const longitude = Number(res && res.longitude);
-        const inCampus =
-          Number.isFinite(latitude) &&
-          Number.isFinite(longitude) &&
-          isWithinBounds(latitude, longitude, MAP_BOUNDS);
-        this.setUserLocation(inCampus ? { latitude, longitude } : null);
-        if (inCampus) {
+        if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+          this.setUserLocation({ latitude, longitude });
           this.setData({
             latitude,
             longitude,
             scale: CAMPUS.focusScale,
           });
         } else {
-          wx.showToast({ title: LOCATE_OUT_OF_CAMPUS, icon: "none" });
+          this.setUserLocation(null);
+          wx.showToast({ title: LOCATE_FAIL, icon: "none" });
         }
       },
       fail: () => {
@@ -207,6 +237,7 @@ Page({
   buildMarkersFor(selectedId, state) {
     const s = state || this.data;
     return [
+      ...buildLabelMarkers(MAP_LABELS, BUILDINGS, s.scale),
       ...buildMarkers(BUILDINGS, selectedId),
       ...buildCustomMarkers(s.customPlaces, selectedId),
       ...buildTargetMarkers(s.targets, selectedId),
@@ -231,7 +262,7 @@ Page({
     });
   },
 
-  // 在校园内时叠加一个醒目的大蓝点表示“我的位置”：外圈半透明光晕 + 内圈纯蓝实心点
+  // 叠加一个醒目的大蓝点表示“我的位置”：外圈半透明光晕 + 内圈纯蓝实心点
   buildUserLocationMarkers(showLocation) {
     if (!showLocation || !this.userLocation) return [];
     const { latitude, longitude } = this.userLocation;
@@ -282,6 +313,7 @@ Page({
   onMarkerTap(e) {
     const id = Number(e.detail.markerId);
     if (id === USER_LOCATION_MARKER_ID || id === USER_LOCATION_HALO_MARKER_ID) return;
+    if (id >= LABEL_MARKER_ID_BASE) return;
     const target = findTargetById(this.data.targets, id);
     if (target) {
       this.selectTarget(target);
@@ -304,6 +336,7 @@ Page({
         selectedTarget: target,
         annotating: false,
         targetPicking: false,
+        targetPickingHover: "",
         pendingTargetPoint: null,
         hintText: "",
         hintError: false,
@@ -345,6 +378,7 @@ Page({
           selectedCustomPlace: null,
           selectedTarget: null,
           targetPicking: false,
+          targetPickingHover: "",
           pendingTargetPoint: null,
           hintText: "",
           hintError: false,
@@ -378,94 +412,21 @@ Page({
     this.applyState(patch, id);
   },
 
-  // 手势拖动或缩放结束后：同步缩放值，并把视口限制在 MAP_BOUNDS 内
+  // 手势拖动或缩放结束后：同步缩放值（不再限制可拖动范围，可自由浏览校园周边）
   onRegionChange(e) {
     if (e.type !== "end" || !this.mapCtx) return;
     this.mapCtx.getScale({
       success: (scaleRes) => {
-        this.data.scale = scaleRes.scale;
-        this.mapCtx.getRegion({
-          success: (regionRes) => {
-            this.enforceBounds(regionRes, scaleRes.scale);
-          },
-        });
+        const scale = Number(scaleRes && scaleRes.scale);
+        if (!Number.isFinite(scale)) return;
+        const prev = this.data.scale;
+        if (scale === prev) return;
+        this.data.scale = scale;
+        // 楼栋注记的偏移按屏幕像素换算，缩放变化明显时重建 markers 以保持注记贴在 pin 下方
+        if (Math.abs(scale - prev) >= 0.25) {
+          this.updateMarkers(this.data.selectedId);
+        }
       },
-    });
-  },
-
-  // 视口越界时计算边界内的锚点与缩放级别，自动回弹到允许范围。
-  // region 是视口的完整范围；地图设置了纵向中心偏移（setCenterOffset），
-  // latitude/longitude 对应的中心点位于视口高度 ratio 处而非几何中点，
-  // 所以直接用按当前缩放比例换算出的锚点与 region 对比，不把几何中点当作中心，
-  // 否则每次回弹都会产生偏移、反复 setData 导致地图抖动卡顿。
-  enforceBounds(region, currentScale) {
-    if (!region || !region.southwest || !region.northeast) return;
-    const sw = region.southwest;
-    const ne = region.northeast;
-    const viewLatSpan = ne.latitude - sw.latitude;
-    const viewLngSpan = ne.longitude - sw.longitude;
-    if (viewLatSpan <= 0 || viewLngSpan <= 0) return;
-
-    const boundSW = MAP_BOUNDS.southwest;
-    const boundNE = MAP_BOUNDS.northeast;
-    const boundLatSpan = boundNE.latitude - boundSW.latitude;
-    const boundLngSpan = boundNE.longitude - boundSW.longitude;
-
-    // 视口比可浏览范围还大时，先放大到能完整放入范围
-    let scale = currentScale;
-    const overflowRatio = Math.max(
-      viewLatSpan / boundLatSpan,
-      viewLngSpan / boundLngSpan,
-    );
-    if (overflowRatio > 1) {
-      scale = Math.min(
-        CAMPUS.maxScale,
-        Math.ceil(currentScale + Math.log2(overflowRatio) + 0.001),
-      );
-    }
-    // 换算到目标缩放级别后视口应达到的范围
-    const zoomFactor = Math.pow(2, currentScale - scale);
-    const fitLatSpan = viewLatSpan * zoomFactor;
-    const fitLngSpan = viewLngSpan * zoomFactor;
-
-    // 锚点：缩放前视口内实际作为 latitude/longitude 的点（距视口顶部的比例）
-    const ratio =
-      typeof this.centerOffsetRatio === "number" ? this.centerOffsetRatio : 0.5;
-    const anchorLat = ne.latitude - fitLatSpan * ratio;
-    const centerLng = (sw.longitude + ne.longitude) / 2;
-
-    // 限制锚点位置，保证视口四条边都不超出 MAP_BOUNDS：
-    // 锚点距视口顶部 ratio，视口北缘 = anchorLat + fitLatSpan * ratio <= boundNE.latitude
-    // 视口南缘 = anchorLat - fitLatSpan * (1 - ratio) >= boundSW.latitude
-    // 视口比边界还大时（放大到 maxScale 仍放不下）无法满足，此时该方向保持锚点不动
-    const minLat = boundSW.latitude + fitLatSpan * (1 - ratio);
-    const maxLat = boundNE.latitude - fitLatSpan * ratio;
-    const clampedLat =
-      minLat <= maxLat
-        ? Math.min(maxLat, Math.max(minLat, anchorLat))
-        : anchorLat;
-    const halfLng = fitLngSpan / 2;
-    const minLng = boundSW.longitude + halfLng;
-    const maxLng = boundNE.longitude - halfLng;
-    const clampedLng =
-      minLng <= maxLng
-        ? Math.min(maxLng, Math.max(minLng, centerLng))
-        : centerLng;
-
-    // 仅在确实需要放大或把锚点拉回边界内时才更新地图，避免重复触发
-    const scaleChanged = Math.abs(scale - currentScale) > 0.000001;
-    const latChanged = Math.abs(clampedLat - anchorLat) > BOUNDS_EPSILON;
-    const lngChanged = Math.abs(clampedLng - centerLng) > BOUNDS_EPSILON;
-    if (!scaleChanged && !latChanged && !lngChanged) return;
-
-    // 回弹后若视口仍在边界内、只是缩放级别变了，保持锚点不动，避免视线跳回
-    const targetLat = latChanged ? clampedLat : anchorLat;
-    const targetLng = lngChanged ? clampedLng : centerLng;
-
-    this.setData({
-      latitude: targetLat,
-      longitude: targetLng,
-      scale,
     });
   },
 
@@ -502,6 +463,7 @@ Page({
       this.clearPressTimer();
       this.setData({
         targetPicking: false,
+        targetPickingHover: "",
         pendingTargetPoint: null,
         hintText: "",
         hintError: false,
@@ -512,6 +474,7 @@ Page({
     this.applyState(
       {
         targetPicking: true,
+        targetPickingHover: "nav-btn-active",
         annotating: false,
         pendingTargetPoint: null,
         hintText: PICK_TARGET_HINT,
@@ -579,7 +542,7 @@ Page({
     this.clearPressTimer();
   },
 
-  // 把长按触点换算为经纬度并校验边界，合法则记录待确认点并展示快捷选项面板
+  // 把长按触点换算为经纬度，合法则记录待确认点并展示快捷选项面板（不限校园范围）
   handleLongPress(clientX, clientY) {
     if (!this.data.targetPicking) return;
     wx.createSelectorQuery()
@@ -604,10 +567,6 @@ Page({
               this.showTargetToast(TARGET_LOCATE_FAIL);
               return;
             }
-            if (!isWithinBounds(latitude, longitude, MAP_BOUNDS)) {
-              this.showTargetToast(TARGET_OUT_OF_BOUNDS);
-              return;
-            }
             this.setData({
               pendingTargetPoint: { latitude, longitude },
               hintText: PICK_TARGET_HINT,
@@ -630,7 +589,7 @@ Page({
   onConfirmCreateTarget() {
     const point = this.data.pendingTargetPoint;
     if (!point) return;
-    const target = createTarget(point, this.data.targets, MAP_BOUNDS);
+    const target = createTarget(point, this.data.targets);
     if (!target) {
       this.showTargetToast(TARGET_CREATE_FAIL);
       return;
@@ -642,6 +601,7 @@ Page({
         targets,
         pendingTargetPoint: null,
         targetPicking: false,
+        targetPickingHover: "",
         hintText: "",
         hintError: false,
         selectedBuilding: null,
@@ -659,6 +619,7 @@ Page({
     this.setData({
       pendingTargetPoint: null,
       targetPicking: false,
+      targetPickingHover: "",
       hintText: "",
       hintError: false,
     });
@@ -679,21 +640,14 @@ Page({
     );
   },
 
-  // 标注模式下点击地图：在 MAP_BOUNDS 内创建或移动自定义点，越界则提示
+  // 标注模式下点击地图：在地图上任意位置创建或移动自定义点
   onMapTap(e) {
     if (!this.data.annotating) return;
     const detail = (e && e.detail) || {};
     const latitude = Number(detail.latitude);
     const longitude = Number(detail.longitude);
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-    if (!isWithinBounds(latitude, longitude, MAP_BOUNDS)) {
-      this.setData({
-        hintText: OUT_OF_BOUNDS_HINT,
-        hintError: true,
-      });
-      return;
-    }
-    const place = createCustomPlace({ latitude, longitude }, MAP_BOUNDS);
+    const place = createCustomPlace({ latitude, longitude });
     if (!place) return;
     this.applyState(
       {
@@ -738,6 +692,71 @@ Page({
     this.setData({ scale });
   },
 
+  // ===== 底部导航：首页 / 探索 / 我的 =====
+  onNavTap(e) {
+    const nav = String((e && e.currentTarget && e.currentTarget.dataset.nav) || "home");
+    if (nav === "home") {
+      this.setData({ activeNav: "home", navActive: navActiveFor("home") });
+      return;
+    }
+    if (nav !== "explore" && nav !== "mine") return;
+    this.clearPressTimer();
+    // 打开抽屉时收起可能存在的卡片 / 选点模式，避免层叠遮挡
+    this.applyState(
+      {
+        activeNav: nav,
+        navActive: navActiveFor(nav),
+        selectedBuilding: null,
+        selectedCustomPlace: null,
+        selectedTarget: null,
+        targetPicking: false,
+        targetPickingHover: "",
+        pendingTargetPoint: null,
+        hintText: "",
+        hintError: false,
+      },
+      0,
+    );
+  },
+
+  onCloseSheet() {
+    if (this.data.activeNav === "home") return;
+    this.setData({ activeNav: "home", navActive: navActiveFor("home") });
+  },
+
+  // 微信登录：调用 wx.login 获取登录凭证；云开发 / 后端接入前先以本地登录态演示，
+  // 未登录时地图等所有功能照常可用
+  onWechatLogin() {
+    if (this.data.loggedIn) return;
+    const finish = (nickName) => {
+      const name = nickName || "微信用户";
+      try {
+        wx.setStorageSync(USER_STORAGE_KEY, { loggedIn: true, nickName: name });
+      } catch (err) {
+        // 缓存写入失败不影响本次会话内的登录态
+      }
+      this.setData({ loggedIn: true, nickName: name });
+      wx.showToast({ title: "登录成功", icon: "success" });
+    };
+    wx.login({
+      success: () => finish("微信用户"),
+      fail: () => {
+        wx.showToast({ title: "微信登录失败，请重试", icon: "none" });
+      },
+    });
+  },
+
+  onLogout() {
+    if (!this.data.loggedIn) return;
+    try {
+      wx.removeStorageSync(USER_STORAGE_KEY);
+    } catch (err) {
+      // 忽略缓存清理失败
+    }
+    this.setData({ loggedIn: false, nickName: "" });
+    wx.showToast({ title: "已退出登录", icon: "none" });
+  },
+
   onRecenter() {
     this.clearPressTimer();
     this.applyState(
@@ -749,6 +768,7 @@ Page({
         selectedCustomPlace: null,
         selectedTarget: null,
         targetPicking: false,
+        targetPickingHover: "",
         pendingTargetPoint: null,
         hintText: "",
         hintError: false,

@@ -28,7 +28,7 @@ function nextTargetSequence(targets) {
   return maxSequence + 1;
 }
 
-// 创建目标；坐标非法或越界时返回 null，不修改传入数组
+// 创建目标；坐标非法时返回 null，不修改传入数组。bounds 可选：不传则不限位置
 function createTarget(point, targets, bounds) {
   if (!point) {
     return null;
@@ -70,15 +70,20 @@ function buildTargetMarkers(targets, selectedId) {
       width: size,
       height: size,
       anchor: { x: 0.5, y: 1 },
+      zIndex: active ? 50 : 20,
       callout: {
         content: target.name,
         display: active ? "ALWAYS" : "BYCLICK",
         color: CALLOUT_COLOR,
         fontSize: 12,
         bgColor: active ? CALLOUT_ACTIVE_BG : CALLOUT_IDLE_BG,
-        borderRadius: 6,
-        padding: 6,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: active ? CALLOUT_ACTIVE_BG : CALLOUT_IDLE_BG,
+        padding: 7,
         textAlign: "center",
+        anchorX: 0,
+        anchorY: -4,
       },
     };
   });

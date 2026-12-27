@@ -5,13 +5,21 @@ page {
   --amap-blue: #1677ff;
   --amap-blue-press: #0e5fd9;
   --amap-blue-deep: #0a52c9;
+  --amap-blue-tint: #eef4ff;
+  --amap-orange: #ff8f1f;
+  --amap-danger: #f53f3f;
+  --amap-danger-deep: #d92c2c;
+  --amap-badge: #ff3b30;
   --amap-text-1: #1d2129;
   --amap-text-2: #5c6675;
   --amap-text-3: #86909c;
   --amap-divider: rgba(0, 0, 0, 0.07);
   --amap-press-bg: #f0f4fa;
+  --amap-fill: #f2f3f5;
+  --amap-handle: #dcdfe6;
   --amap-shadow: 0 4rpx 16rpx rgba(16, 36, 72, 0.16);
   --amap-shadow-card: 0 12rpx 36rpx rgba(16, 36, 72, 0.18);
+  --amap-ease: cubic-bezier(0.23, 1, 0.32, 1);
   /* 底部面板（两行地标宫格 + 底部导航）估算高度（用于把信息卡、比例尺等顶到面板上方） */
   --home-h: 570rpx;
 }
@@ -52,10 +60,62 @@ page {
   align-items: center;
   justify-content: center;
   color: var(--amap-text-1);
+  transition: background-color 0.16s ease-out, color 0.16s ease-out;
 }
 
 .nav-btn-hover {
   background: var(--amap-press-bg);
+}
+
+/* 长按选点按钮激活态：高德蓝底白图标 */
+.nav-btn-on {
+  background: var(--amap-blue);
+  color: #ffffff;
+}
+
+.nav-btn-on.nav-btn-hover {
+  background: var(--amap-blue-press);
+}
+
+.nav-divider {
+  width: 48rpx;
+  height: 2rpx;
+  background: var(--amap-divider);
+}
+
+/* 长按新建目标图标：取景框四角 + 中心定位针圆点 */
+.icon-target {
+  position: relative;
+  width: 36rpx;
+  height: 36rpx;
+  box-sizing: border-box;
+  border: 4rpx solid currentColor;
+  border-radius: 10rpx;
+}
+
+.icon-target::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+
+.icon-target::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22rpx;
+  height: 22rpx;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 3rpx solid currentColor;
+  transform: translate(-50%, -50%);
 }
 
 /* 定位图标：圆环 + 中心点 + 四个方向刻度（瞄准器） */
@@ -106,6 +166,18 @@ page {
   border-radius: 24rpx;
   background: rgba(255, 255, 255, 0.97);
   box-shadow: var(--amap-shadow);
+  animation: hint-in 0.2s var(--amap-ease) both;
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .hint-dot {
@@ -124,40 +196,11 @@ page {
 }
 
 .hint-bar-error .hint-dot {
-  background: #f53f3f;
+  background: var(--amap-danger);
 }
 
 .hint-bar-error .hint-text {
-  color: #d92c2c;
-}
-
-/* ========== 比例尺（高德同款，纯展示） ========== */
-.scale-bar {
-  position: absolute;
-  left: 28rpx;
-  bottom: calc(var(--home-h) + 48rpx);
-  bottom: calc(var(--home-h) + 48rpx + env(safe-area-inset-bottom));
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.scale-text {
-  font-size: 22rpx;
-  font-weight: 500;
-  color: var(--amap-text-1);
-  text-shadow: 0 0 8rpx #ffffff, 0 0 4rpx #ffffff;
-}
-
-.scale-line {
-  width: 92rpx;
-  height: 8rpx;
-  margin-top: 4rpx;
-  border-left: 3rpx solid var(--amap-text-1);
-  border-right: 3rpx solid var(--amap-text-1);
-  border-bottom: 3rpx solid var(--amap-text-1);
-  box-sizing: border-box;
+  color: var(--amap-danger-deep);
 }
 
 /* ========== 悬浮信息卡（高德同款白色圆角模式卡） ========== */
@@ -166,18 +209,30 @@ page {
   left: 24rpx;
   right: 24rpx;
   bottom: 960rpx;
-  bottom: calc(var(--home-h) + 124rpx);
-  bottom: calc(var(--home-h) + 124rpx + env(safe-area-inset-bottom));
+  bottom: calc(var(--home-h) + 96rpx);
+  bottom: calc(var(--home-h) + 96rpx + env(safe-area-inset-bottom));
   z-index: 12;
-  padding: 30rpx 32rpx 28rpx;
-  border-radius: 28rpx;
+  padding: 20rpx 24rpx 18rpx;
+  border-radius: 24rpx;
   background: #ffffff;
   overflow: hidden;
   box-shadow: var(--amap-shadow-card);
+  animation: card-in 0.22s var(--amap-ease) both;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(24rpx) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .info-card-custom {
-  border-top: 6rpx solid #ff8f1f;
+  border-top: 6rpx solid var(--amap-orange);
 }
 
 .info-card-target {
@@ -199,7 +254,7 @@ page {
 }
 
 .info-card-custom .info-badge {
-  background: #ff8f1f;
+  background: var(--amap-orange);
 }
 
 .info-card-target .info-badge {
@@ -209,7 +264,8 @@ page {
 .info-title {
   flex: 1;
   min-width: 0;
-  font-size: 36rpx;
+  font-size: 30rpx;
+  line-height: 1.3;
   font-weight: 600;
   color: var(--amap-text-1);
   overflow: hidden;
@@ -217,53 +273,81 @@ page {
   white-space: nowrap;
 }
 
+/* 关闭按钮：外层 88rpx 透明热区（中心落在原 48rpx 圆的位置），内层 48rpx 圆面负责视觉与按压反馈 */
 .info-close {
   position: relative;
   flex-shrink: 0;
-  width: 48rpx;
-  height: 48rpx;
-  border-radius: 50%;
-  background: #f2f3f5;
+  width: 80rpx;
+  height: 80rpx;
+  margin: -16rpx -16rpx -16rpx 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  z-index: 1;
 }
 
-.info-close::before,
-.info-close::after {
+.info-close-face {
+  position: relative;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: var(--amap-fill);
+  transition: background-color 0.16s ease-out, transform 0.16s var(--amap-ease);
+}
+
+.info-close-face::before,
+.info-close-face::after {
   content: "";
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 22rpx;
+  width: 20rpx;
   height: 4rpx;
   border-radius: 2rpx;
-  background: #86909c;
+  background: var(--amap-text-3);
 }
 
-.info-close::before {
+.info-close-face::before {
   transform: translate(-50%, -50%) rotate(45deg);
 }
 
-.info-close::after {
+.info-close-face::after {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
 
+.info-close-hover .info-close-face {
+  background: #e5e8ee;
+  transform: scale(0.92);
+}
+
 .info-desc {
-  margin-top: 18rpx;
-  font-size: 27rpx;
-  line-height: 1.65;
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
   color: var(--amap-text-2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .info-meta {
-  margin-top: 18rpx;
-  padding-top: 18rpx;
+  margin-top: 10rpx;
+  padding-top: 10rpx;
   border-top: 2rpx solid var(--amap-divider);
-  font-size: 22rpx;
+  font-size: 19rpx;
+  line-height: 1.4;
   color: var(--amap-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ========== 卡片操作按钮 ========== */
 .custom-actions {
-  margin-top: 24rpx;
+  margin-top: 14rpx;
   display: flex;
   justify-content: flex-end;
   gap: 16rpx;
@@ -271,14 +355,14 @@ page {
 
 .custom-clear-btn,
 .target-delete-btn {
-  min-width: 176rpx;
-  height: 72rpx;
-  padding: 0 36rpx;
+  min-width: 152rpx;
+  height: 56rpx;
+  padding: 0 28rpx;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 999rpx;
-  font-size: 27rpx;
+  font-size: 24rpx;
   font-weight: 500;
   line-height: 1;
   box-sizing: border-box;
@@ -296,7 +380,16 @@ page {
 }
 
 .btn-hover {
-  opacity: 0.82;
+  opacity: 0.84;
+  transform: scale(0.97);
+}
+
+.custom-clear-btn,
+.target-delete-btn,
+.target-sheet-btn {
+  transition: opacity 0.15s ease-out, transform 0.15s var(--amap-ease);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* ========== 长按选点模式 ========== */
@@ -350,10 +443,14 @@ page {
   align-items: center;
   border-radius: 20rpx;
   box-sizing: border-box;
+  transition: background-color 0.16s ease-out, transform 0.16s var(--amap-ease);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .func-item-hover {
   background: var(--amap-press-bg);
+  transform: scale(0.96);
 }
 
 .func-icon {
@@ -367,6 +464,9 @@ page {
   font-size: 24rpx;
   color: var(--amap-text-1);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 /* ========== 底部导航（首页 / 探索 / 我的） ========== */
@@ -376,7 +476,7 @@ page {
   justify-content: space-around;
   margin-top: 26rpx;
   padding: 14rpx 0 20rpx;
-  border-top: 2rpx solid #f2f3f5;
+  border-top: 2rpx solid var(--amap-fill);
 }
 
 .nav-item {
@@ -386,6 +486,16 @@ page {
   flex-direction: column;
   align-items: center;
   gap: 6rpx;
+  padding: 6rpx 0;
+  border-radius: 20rpx;
+  transition: opacity 0.16s ease-out, transform 0.16s var(--amap-ease);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.nav-item-hover {
+  opacity: 0.6;
+  transform: scale(0.96);
 }
 
 .nav-icon {
@@ -406,6 +516,10 @@ page {
 .nav-item-active .nav-label {
   color: var(--amap-blue);
   font-weight: 600;
+}
+
+.nav-item-active .nav-icon {
+  color: var(--amap-blue);
 }
 
 .glyph-home {
@@ -483,10 +597,11 @@ page {
   right: 24rpx;
   padding: 2rpx 10rpx;
   border-radius: 999rpx;
-  background: #ff3b30;
+  background: var(--amap-badge);
   color: #ffffff;
   font-size: 18rpx;
   line-height: 1.3;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ========== 底部快捷选项面板（高德同款底部抽屉） ========== */
@@ -501,13 +616,36 @@ page {
   flex-direction: column;
   justify-content: flex-end;
   background: rgba(0, 0, 0, 0.45);
+  animation: mask-in 0.2s ease-out both;
+}
+
+@keyframes mask-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .target-sheet {
   padding: 20rpx 36rpx 48rpx;
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
   border-radius: 32rpx 32rpx 0 0;
   background: #ffffff;
   box-shadow: 0 -10rpx 40rpx rgba(16, 36, 72, 0.16);
+  animation: sheet-in 0.26s var(--amap-ease) both;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0.6;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .target-sheet-handle {
@@ -515,7 +653,7 @@ page {
   height: 8rpx;
   margin: 0 auto 28rpx;
   border-radius: 999rpx;
-  background: #dcdfe6;
+  background: var(--amap-handle);
 }
 
 .target-sheet-title {
@@ -528,6 +666,7 @@ page {
   margin-top: 12rpx;
   font-size: 24rpx;
   color: var(--amap-text-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .target-sheet-actions {
@@ -546,10 +685,11 @@ page {
   font-size: 30rpx;
   font-weight: 500;
   line-height: 1;
+  box-sizing: border-box;
 }
 
 .target-sheet-cancel {
-  background: #f2f3f5;
+  background: var(--amap-fill);
   color: var(--amap-text-2);
 }
 
@@ -557,4 +697,243 @@ page {
   background: var(--amap-blue);
   color: #ffffff;
   box-shadow: 0 8rpx 22rpx rgba(22, 119, 255, 0.3);
+}
+
+/* ========== 底部抽屉：探索（校园风景照）/ 我的（微信登录） ========== */
+.sheet-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet-mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  animation: mask-in 0.2s ease-out both;
+}
+
+.drawer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20rpx 32rpx 40rpx;
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+  border-radius: 32rpx 32rpx 0 0;
+  background: #ffffff;
+  box-shadow: 0 -10rpx 40rpx rgba(16, 36, 72, 0.16);
+  animation: drawer-in 0.28s var(--amap-ease) both;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.drawer-handle {
+  position: relative;
+  width: 120rpx;
+  height: 36rpx;
+  margin: -8rpx auto 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999rpx;
+}
+
+.drawer-handle::before {
+  content: "";
+  width: 72rpx;
+  height: 8rpx;
+  border-radius: 999rpx;
+  background: var(--amap-handle);
+  transition: background-color 0.16s ease-out;
+}
+
+.drawer-handle-hover::before {
+  background: var(--amap-text-3);
+}
+
+.drawer-explore {
+  height: 72vh;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.drawer-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: var(--amap-text-1);
+}
+
+.drawer-sub {
+  font-size: 22rpx;
+  color: var(--amap-text-3);
+}
+
+/* 风景照九宫格占位：图片未上传前先显示空白卡片 */
+.photo-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 200rpx;
+  gap: 16rpx;
+  overflow-y: auto;
+}
+
+.photo-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  border-radius: 20rpx;
+  background: var(--amap-press-bg);
+  box-shadow: inset 0 0 0 2rpx rgba(22, 119, 255, 0.06);
+}
+
+.photo-slot-icon {
+  position: relative;
+  width: 72rpx;
+  height: 56rpx;
+  box-sizing: border-box;
+  border-radius: 12rpx;
+  background: #e3eaf4;
+}
+
+.photo-slot-icon::before {
+  content: "";
+  position: absolute;
+  left: 12rpx;
+  top: 12rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.photo-slot-icon::after {
+  content: "";
+  position: absolute;
+  left: 14rpx;
+  right: 14rpx;
+  bottom: 10rpx;
+  height: 20rpx;
+  background: #ffffff;
+  clip-path: polygon(0 100%, 32% 26%, 54% 62%, 72% 44%, 100% 100%);
+}
+
+.photo-slot-text {
+  font-size: 22rpx;
+  color: var(--amap-text-3);
+}
+
+.drawer-mine {
+  padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
+}
+
+.mine-profile {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 8rpx 4rpx 0;
+}
+
+.mine-avatar {
+  flex-shrink: 0;
+  width: 104rpx;
+  height: 104rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--amap-fill);
+  color: var(--amap-text-3);
+}
+
+.mine-avatar .glyph-person {
+  width: 56rpx;
+  height: 56rpx;
+}
+
+.mine-avatar-on {
+  background: var(--amap-blue);
+  color: #ffffff;
+}
+
+.mine-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.mine-name {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: var(--amap-text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mine-desc {
+  font-size: 24rpx;
+  color: var(--amap-text-3);
+  line-height: 1.4;
+}
+
+.mine-login-btn,
+.mine-logout-btn {
+  margin-top: 28rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+  line-height: 1;
+  transition: opacity 0.15s ease-out, transform 0.15s var(--amap-ease);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.mine-login-btn {
+  background: var(--amap-blue);
+  color: #ffffff;
+  box-shadow: 0 8rpx 22rpx rgba(22, 119, 255, 0.3);
+}
+
+.mine-logout-btn {
+  background: var(--amap-fill);
+  color: var(--amap-text-2);
+}
+
+.mine-tip {
+  margin-top: 20rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--amap-text-3);
 }

@@ -1,4 +1,6 @@
 // 将楼栋业务数据转换为 <map> 组件所需的 markers 配置
+const { metersPerPixel } = require("./scaleBar");
+
 const DEFAULT_MARKER_SIZE = 34;
 const ACTIVE_MARKER_SIZE = 42;
 const PIN_ICON_DIR = "/images/map/pin/";
@@ -8,6 +10,14 @@ const CALLOUT_IDLE_BG = "#ffffff";
 const CALLOUT_IDLE_COLOR = "#1d2129";
 const CALLOUT_ACTIVE_BG = "#1677ff";
 const CALLOUT_ACTIVE_COLOR = "#ffffff";
+// 常驻地名注记（道路/校门/运动场/水体/楼栋名）：透明底白描边文字图，以低 zIndex marker 叠加
+const LABEL_ICON_DIR = "/images/map/label/";
+// 注记 marker id 从 40000 起（避开楼栋 1–8、自定义 10001、目标 20000+、定位 30001–30002）
+const LABEL_MARKER_ID_BASE = 40000;
+const LABEL_Z_INDEX = 4;
+// 楼栋注记相对 pin 尖端向下的间距（CSS px）
+const LABEL_GAP = 6;
+const METERS_PER_DEGREE_LAT = 111320;
 
 function calloutFor(building, active) {
   return {
@@ -46,13 +56,55 @@ function buildMarkers(buildings, selectedId) {
   });
 }
 
+// 将 config/mapLabels.js 的注记转换为 <map> markers 配置（纯展示图片，尺寸固定为 CSS px）。
+// 带 buildingId 的楼栋注记与 pin 共用坐标，按当前缩放把固定屏幕像素偏移换算成经纬度，
+// 使其始终落在 pin 尖端下方 LABEL_GAP 处；dx/dy 为配置里的微调（CSS px）。
+function buildLabelMarkers(labels, buildings, scale) {
+  if (!Array.isArray(labels) || !labels.length) {
+    return [];
+  }
+  const zoom = typeof scale === "number" && Number.isFinite(scale) ? scale : 17;
+  const buildingById = {};
+  (buildings || []).forEach((building) => {
+    buildingById[building.id] = building;
+  });
+  const markers = [];
+  labels.forEach((label, index) => {
+    const width = label.width || 40;
+    const height = label.height || 17;
+    let latitude = label.latitude;
+    let longitude = label.longitude;
+    if (label.buildingId != null) {
+      const building = buildingById[label.buildingId];
+      if (!building) return;
+      const mpp = metersPerPixel(building.latitude, zoom);
+      const downMeters = ((label.dy || 0) + LABEL_GAP + height / 2) * mpp;
+      const rightMeters = (label.dx || 0) * mpp;
+      const cosLat = Math.max(0.01, Math.cos((building.latitude * Math.PI) / 180));
+      latitude = building.latitude - downMeters / METERS_PER_DEGREE_LAT;
+      longitude = building.longitude + rightMeters / (METERS_PER_DEGREE_LAT * cosLat);
+    }
+    markers.push({
+      id: LABEL_MARKER_ID_BASE + index,
+      latitude,
+      longitude,
+      iconPath: LABEL_ICON_DIR + label.icon,
+      width,
+      height,
+      anchor: { x: 0.5, y: 0.5 },
+      zIndex: LABEL_Z_INDEX,
+    });
+  });
+  return markers;
+}
+
 // 将 config/campusGeometry.js 的 [经度, 纬度] 轮廓转换为 <map> polygons / polyline 配置
 // 底图配色不可自定义，用高德风色块叠加校园片区、绿地、楼栋、水系与校内道路提升清晰度。
 function toLatLngPoints(ring) {
   return ring.map(([longitude, latitude]) => ({ latitude, longitude }));
 }
 
-function buildOverlay(areas, roads) {
+function buildOverlay(areas, roads, details) {
   const polygons = [];
   (areas || []).forEach((area) => {
     (area.rings || []).forEach((ring) => {
@@ -80,10 +132,24 @@ function buildOverlay(areas, roads) {
       });
     });
   });
+  // 细节装饰线（跑道分道线、球场白线等）：统一转为最上层细白线
+  (details || []).forEach((detail) => {
+    (detail.lines || []).forEach((line) => {
+      polyline.push({
+        points: toLatLngPoints(line),
+        color: detail.color,
+        width: detail.width || 1,
+        zIndex: detail.zIndex || 0,
+        level: "abovelabels",
+      });
+    });
+  });
   return { polygons, polyline };
 }
 
 module.exports = {
+  LABEL_MARKER_ID_BASE,
   buildMarkers,
+  buildLabelMarkers,
   buildOverlay,
 };

@@ -32,8 +32,17 @@
     bindtouchcancel="onPressLayerCancel"
   ></view>
 
-  <!-- 右下定位胶囊：定位按钮，校园内时把地图移到“我的位置” -->
+  <!-- 右下悬浮胶囊：长按选点（feature flag 控制）+ 定位按钮，校园内时把地图移到“我的位置” -->
   <view class="map-nav-pill">
+    <view
+      wx:if="{{longPressTargetEnabled}}"
+      class="nav-btn {{targetPicking ? 'nav-btn-on' : ''}}"
+      hover-class="nav-btn-hover"
+      bindtap="onToggleTargetPicking"
+    >
+      <view class="icon-target"></view>
+    </view>
+    <view wx:if="{{longPressTargetEnabled}}" class="nav-divider"></view>
     <view class="nav-btn" hover-class="nav-btn-hover" bindtap="onLocateUser">
       <view class="icon-locate"></view>
     </view>
@@ -45,18 +54,12 @@
     <text class="hint-text">{{hintText}}</text>
   </view>
 
-  <!-- 比例尺（高德同款，纯展示） -->
-  <view class="scale-bar">
-    <text class="scale-text">200米</text>
-    <view class="scale-line"></view>
-  </view>
-
   <!-- 楼栋信息卡 -->
   <view class="info-card" wx:if="{{selectedBuilding}}">
     <view class="info-head">
       <view class="info-badge"></view>
       <view class="info-title">{{selectedBuilding.name}}</view>
-      <view class="info-close" bindtap="onCloseCard"></view>
+      <view class="info-close" hover-class="info-close-hover" hover-stay-time="80" bindtap="onCloseCard"><view class="info-close-face"></view></view>
     </view>
     <view class="info-desc">{{selectedBuilding.description}}</view>
     <view class="info-meta">
@@ -69,7 +72,7 @@
     <view class="info-head">
       <view class="info-badge"></view>
       <view class="info-title">{{selectedCustomPlace.name}}</view>
-      <view class="info-close" bindtap="onCloseCard"></view>
+      <view class="info-close" hover-class="info-close-hover" hover-stay-time="80" bindtap="onCloseCard"><view class="info-close-face"></view></view>
     </view>
     <view class="info-desc">自定义标注地点，可重新点击地图移动位置。</view>
     <view class="info-meta">
@@ -85,7 +88,7 @@
     <view class="info-head">
       <view class="info-badge"></view>
       <view class="info-title">{{selectedTarget.name}}</view>
-      <view class="info-close" bindtap="onCloseCard"></view>
+      <view class="info-close" hover-class="info-close-hover" hover-stay-time="80" bindtap="onCloseCard"><view class="info-close-face"></view></view>
     </view>
     <view class="info-desc">长按地图新建的目标地点。</view>
     <view class="info-meta">
@@ -146,19 +149,75 @@
     </view>
 
     <view class="bottom-nav">
-      <view class="nav-item nav-item-active">
+      <view
+        class="nav-item {{navActive.home}}"
+        hover-class="nav-item-hover"
+        hover-stay-time="80"
+        data-nav="home"
+        bindtap="onNavTap"
+      >
         <view class="nav-icon"><view class="glyph-home"></view></view>
         <text class="nav-label">首页</text>
       </view>
-      <view class="nav-item">
+      <view
+        class="nav-item {{navActive.explore}}"
+        hover-class="nav-item-hover"
+        hover-stay-time="80"
+        data-nav="explore"
+        bindtap="onNavTap"
+      >
         <view class="nav-icon"><view class="icon-pin"></view></view>
         <text class="nav-label">探索</text>
       </view>
-      <view class="nav-item">
+      <view
+        class="nav-item {{navActive.mine}}"
+        hover-class="nav-item-hover"
+        hover-stay-time="80"
+        data-nav="mine"
+        bindtap="onNavTap"
+      >
         <view class="nav-icon"><view class="glyph-person"></view></view>
         <text class="nav-label">我的</text>
         <view class="nav-badge">年报</view>
       </view>
+    </view>
+  </view>
+
+  <!-- 探索抽屉：从底部拉起，展示校园风景照（图片待上传，先占位空白卡片） -->
+  <view class="sheet-layer" wx:if="{{activeNav === 'explore'}}" catchtouchmove="noop">
+    <view class="sheet-mask" catchtap="onCloseSheet"></view>
+    <view class="drawer drawer-explore" catchtap="noop">
+      <view class="drawer-handle" hover-class="drawer-handle-hover" catchtap="onCloseSheet"></view>
+      <view class="drawer-head">
+        <view class="drawer-title">探索经贸</view>
+        <text class="drawer-sub">校园风景照 · 即将上线</text>
+      </view>
+      <view class="photo-grid">
+        <view class="photo-slot" wx:for="{{exploreSlots}}" wx:key="*this">
+          <view class="photo-slot-icon"></view>
+          <text class="photo-slot-text">照片待上传</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 我的抽屉：微信账号登录（未登录也可正常使用全部功能） -->
+  <view class="sheet-layer" wx:if="{{activeNav === 'mine'}}" catchtouchmove="noop">
+    <view class="sheet-mask" catchtap="onCloseSheet"></view>
+    <view class="drawer drawer-mine" catchtap="noop">
+      <view class="drawer-handle" hover-class="drawer-handle-hover" catchtap="onCloseSheet"></view>
+      <view class="mine-profile">
+        <view class="mine-avatar {{loggedIn ? 'mine-avatar-on' : ''}}">
+          <view class="glyph-person"></view>
+        </view>
+        <view class="mine-info">
+          <text class="mine-name">{{loggedIn ? nickName : '未登录'}}</text>
+          <text class="mine-desc">{{loggedIn ? '已登录微信账号' : '登录后可在小程序内保存你的打卡记录'}}</text>
+        </view>
+      </view>
+      <view wx:if="{{!loggedIn}}" class="mine-login-btn" hover-class="btn-hover" bindtap="onWechatLogin">微信一键登录</view>
+      <view wx:else class="mine-logout-btn" hover-class="btn-hover" bindtap="onLogout">退出登录</view>
+      <view class="mine-tip">不登录也可以正常使用地图与全部功能</view>
     </view>
   </view>
 

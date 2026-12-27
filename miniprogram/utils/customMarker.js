@@ -8,16 +8,16 @@ const CALLOUT_COLOR = "#ffffff";
 const CALLOUT_IDLE_BG = "#2f3b4a";
 const CALLOUT_ACTIVE_BG = "#f08a24";
 
-// 坐标是否落在 MAP_BOUNDS 矩形内（含边界点）
+// 坐标校验：默认不限制范围（任意地图位置均可）；仅在显式传入 bounds 时校验是否落在矩形内（含边界点）
 function isWithinBounds(latitude, longitude, bounds) {
   if (typeof latitude !== "number" || typeof longitude !== "number") {
     return false;
   }
-  if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
     return false;
   }
   if (!bounds || !bounds.southwest || !bounds.northeast) {
-    return false;
+    return true;
   }
   const { southwest, northeast } = bounds;
   return (
@@ -28,7 +28,7 @@ function isWithinBounds(latitude, longitude, bounds) {
   );
 }
 
-// 创建自定义标注点；坐标越界时返回 null
+// 创建自定义标注点；坐标为非法数值时返回 null（bounds 可选，不传则不限制位置）
 function createCustomPlace(point, bounds) {
   if (!point) {
     return null;
@@ -62,15 +62,20 @@ function buildCustomMarkers(places, selectedId) {
       width: size,
       height: size,
       anchor: { x: 0.5, y: 1 },
+      zIndex: active ? 50 : 20,
       callout: {
         content: place.name,
         display: active ? "ALWAYS" : "BYCLICK",
         color: CALLOUT_COLOR,
         fontSize: 12,
         bgColor: active ? CALLOUT_ACTIVE_BG : CALLOUT_IDLE_BG,
-        borderRadius: 6,
-        padding: 6,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: active ? CALLOUT_ACTIVE_BG : CALLOUT_IDLE_BG,
+        padding: 7,
         textAlign: "center",
+        anchorX: 0,
+        anchorY: -4,
       },
     };
   });
