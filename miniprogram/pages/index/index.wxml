@@ -13,6 +13,7 @@
     enable-scroll="{{true}}"
     enable-rotate="{{false}}"
     enable-overlooking="{{false}}"
+    enable-poi="{{false}}"
     show-compass="{{false}}"
     bindmarkertap="onMarkerTap"
     bindregionchange="onRegionChange"
