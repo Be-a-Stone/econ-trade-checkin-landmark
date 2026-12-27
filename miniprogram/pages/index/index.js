@@ -108,11 +108,13 @@ Page({
   },
 
   onLoad() {
-    this.setData({
-      customMarkerEnabled: isFeatureEnabled("customMarker"),
-      longPressTargetEnabled: isFeatureEnabled("longPressTarget"),
-    });
-    this.updateMarkers(0);
+    this.applyState(
+      {
+        customMarkerEnabled: isFeatureEnabled("customMarker"),
+        longPressTargetEnabled: isFeatureEnabled("longPressTarget"),
+      },
+      0,
+    );
   },
 
   onReady() {
@@ -143,8 +145,10 @@ Page({
     this.refreshUserLocation();
   },
 
-  // 获取当前位置（GCJ-02），仅在校园范围内时在地图上显示“我的位置”蓝点
-  refreshUserLocation(silent) {
+  // 获取当前位置（GCJ-02），仅在校园范围内时在地图上显示“我的位置”蓝点。
+  // 进入页面时的自动刷新保持静默：失败或不在校园都不弹 toast，避免每次回到页面都被提示打扰；
+  // 需要明确提示用户的情况由点击定位按钮的 onLocateUser 负责。
+  refreshUserLocation() {
     wx.getLocation({
       type: "gcj02",
       success: (res) => {
@@ -155,15 +159,9 @@ Page({
           Number.isFinite(longitude) &&
           isWithinBounds(latitude, longitude, MAP_BOUNDS);
         this.setUserLocation(inCampus ? { latitude, longitude } : null);
-        if (!inCampus && !silent) {
-          wx.showToast({ title: LOCATE_OUT_OF_CAMPUS, icon: "none" });
-        }
       },
       fail: () => {
         this.setUserLocation(null);
-        if (!silent) {
-          wx.showToast({ title: LOCATE_FAIL, icon: "none" });
-        }
       },
     });
   },
@@ -205,21 +203,37 @@ Page({
     this.clearPressTimer();
   },
 
+  // 根据页面状态（可传入合并了本次改动的 state）生成完整 marker 列表
+  buildMarkersFor(selectedId, state) {
+    const s = state || this.data;
+    return [
+      ...buildMarkers(BUILDINGS, selectedId),
+      ...buildCustomMarkers(s.customPlaces, selectedId),
+      ...buildTargetMarkers(s.targets, selectedId),
+      ...this.buildUserLocationMarkers(s.showLocation),
+    ];
+  },
+
+  // 把状态更新与 markers 刷新合并为一次 setData，避免每次交互触发两次 setData
+  applyState(patch, selectedId) {
+    const next = Object.assign({}, this.data, patch);
+    this.setData({
+      ...patch,
+      selectedId,
+      markers: this.buildMarkersFor(selectedId, next),
+    });
+  },
+
   updateMarkers(selectedId) {
     this.setData({
       selectedId,
-      markers: [
-        ...buildMarkers(BUILDINGS, selectedId),
-        ...buildCustomMarkers(this.data.customPlaces, selectedId),
-        ...buildTargetMarkers(this.data.targets, selectedId),
-        ...this.buildUserLocationMarkers(),
-      ],
+      markers: this.buildMarkersFor(selectedId),
     });
   },
 
   // 在校园内时叠加一个醒目的大蓝点表示“我的位置”：外圈半透明光晕 + 内圈纯蓝实心点
-  buildUserLocationMarkers() {
-    if (!this.data.showLocation || !this.userLocation) return [];
+  buildUserLocationMarkers(showLocation) {
+    if (!showLocation || !this.userLocation) return [];
     const { latitude, longitude } = this.userLocation;
     return [
       {
@@ -260,9 +274,7 @@ Page({
     if (this.data.showLocation === showLocation) {
       if (!unchanged) this.updateMarkers(this.data.selectedId);
     } else {
-      this.setData({ showLocation }, () => {
-        this.updateMarkers(this.data.selectedId);
-      });
+      this.applyState({ showLocation }, this.data.selectedId);
     }
   },
 
@@ -285,7 +297,7 @@ Page({
   selectTarget(target) {
     if (!target) return;
     this.clearPressTimer();
-    this.setData(
+    this.applyState(
       {
         selectedBuilding: null,
         selectedCustomPlace: null,
@@ -296,24 +308,20 @@ Page({
         hintText: "",
         hintError: false,
       },
-      () => {
-        this.updateMarkers(target.id);
-      },
+      target.id,
     );
   },
 
   selectCustomPlace() {
     const place = this.data.customPlaces[0];
     if (!place) return;
-    this.setData(
+    this.applyState(
       {
         selectedBuilding: null,
         selectedTarget: null,
         selectedCustomPlace: place,
       },
-      () => {
-        this.updateMarkers(CUSTOM_MARKER_ID);
-      },
+      CUSTOM_MARKER_ID,
     );
   },
 
@@ -328,7 +336,7 @@ Page({
     const rawId = e.currentTarget.dataset.id;
     if (rawId === "gate") {
       this.clearPressTimer();
-      this.setData(
+      this.applyState(
         {
           latitude: CAMPUS.gate.latitude,
           longitude: CAMPUS.gate.longitude,
@@ -341,9 +349,7 @@ Page({
           hintText: "",
           hintError: false,
         },
-        () => {
-          this.updateMarkers(0);
-        },
+        0,
       );
       return;
     }
@@ -369,9 +375,7 @@ Page({
     }
     // 定位完全由上面的 latitude/longitude/scale 驱动；
     // MapContext.moveToLocation 不接受坐标参数且只会跳到“当前定位点”，不要调用
-    this.setData(patch, () => {
-      this.updateMarkers(id);
-    });
+    this.applyState(patch, id);
   },
 
   // 手势拖动或缩放结束后：同步缩放值，并把视口限制在 MAP_BOUNDS 内
@@ -466,11 +470,9 @@ Page({
   },
 
   onCloseCard() {
-    this.setData(
+    this.applyState(
       { selectedBuilding: null, selectedCustomPlace: null, selectedTarget: null },
-      () => {
-        this.updateMarkers(0);
-      },
+      0,
     );
   },
 
@@ -507,7 +509,7 @@ Page({
       return;
     }
     this.clearPressTimer();
-    this.setData(
+    this.applyState(
       {
         targetPicking: true,
         annotating: false,
@@ -518,9 +520,7 @@ Page({
         selectedCustomPlace: null,
         selectedTarget: null,
       },
-      () => {
-        this.updateMarkers(0);
-      },
+      0,
     );
   },
 
@@ -637,7 +637,7 @@ Page({
     }
     const targets = [...this.data.targets, target];
     this.clearPressTimer();
-    this.setData(
+    this.applyState(
       {
         targets,
         pendingTargetPoint: null,
@@ -648,11 +648,9 @@ Page({
         selectedCustomPlace: null,
         selectedTarget: target,
       },
-      () => {
-        this.updateMarkers(target.id);
-        this.showTargetToast(TARGET_CREATED);
-      },
+      target.id,
     );
+    this.showTargetToast(TARGET_CREATED);
   },
 
   // 快捷选项面板：取消 / 点击遮罩关闭
@@ -671,15 +669,13 @@ Page({
     const target = this.data.selectedTarget;
     if (!target) return;
     this.clearPressTimer();
-    this.setData(
+    this.applyState(
       {
         targets: this.data.targets.filter((item) => item.id !== target.id),
         selectedTarget: null,
         pendingTargetPoint: null,
       },
-      () => {
-        this.updateMarkers(0);
-      },
+      0,
     );
   },
 
@@ -699,7 +695,7 @@ Page({
     }
     const place = createCustomPlace({ latitude, longitude }, MAP_BOUNDS);
     if (!place) return;
-    this.setData(
+    this.applyState(
       {
         customPlaces: [place],
         selectedBuilding: null,
@@ -708,15 +704,13 @@ Page({
         hintText: ANNOTATE_HINT,
         hintError: false,
       },
-      () => {
-        this.updateMarkers(CUSTOM_MARKER_ID);
-      },
+      CUSTOM_MARKER_ID,
     );
   },
 
   // 清除当前自定义标注，并退出标注模式
   onClearCustomPlace() {
-    this.setData(
+    this.applyState(
       {
         customPlaces: [],
         selectedCustomPlace: null,
@@ -724,9 +718,7 @@ Page({
         hintText: "",
         hintError: false,
       },
-      () => {
-        this.updateMarkers(0);
-      },
+      0,
     );
   },
 
@@ -748,7 +740,7 @@ Page({
 
   onRecenter() {
     this.clearPressTimer();
-    this.setData(
+    this.applyState(
       {
         latitude: CAMPUS.center.latitude,
         longitude: CAMPUS.center.longitude,
@@ -761,9 +753,7 @@ Page({
         hintText: "",
         hintError: false,
       },
-      () => {
-        this.updateMarkers(0);
-      },
+      0,
     );
   },
 });
