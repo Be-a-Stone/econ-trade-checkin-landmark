@@ -9,6 +9,8 @@
     min-scale="{{campus.minScale}}"
     max-scale="{{campus.maxScale}}"
     markers="{{markers}}"
+    polygons="{{overlayPolygons}}"
+    polyline="{{overlayPolylines}}"
     enable-zoom="{{true}}"
     enable-scroll="{{true}}"
     enable-rotate="{{false}}"

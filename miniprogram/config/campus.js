@@ -41,10 +41,12 @@ const MAP_BOUNDS = {
 };
 
 // 后续可在每个楼栋上扩展 photoSpots、tags 等字段，供拍照地点与打卡功能复用。
+// icon 对应 images/map/pin/<icon>.png（彩色水滴图标），与底部宫格图标一一对应。
 const BUILDINGS = [
   {
     id: 1,
     name: "行政楼",
+    icon: "admin",
     latitude: 30.316028,
     longitude: 120.383395,
     description: "校园北侧主楼，门前广场视野开阔，适合拍摄建筑外立面。",
@@ -52,6 +54,7 @@ const BUILDINGS = [
   {
     id: 2,
     name: "图书馆",
+    icon: "library",
     latitude: 30.315627,
     longitude: 120.382394,
     description: "校园中心地标，玻璃幕墙与台阶是常见的人像与建筑构图取景位。",
@@ -59,6 +62,7 @@ const BUILDINGS = [
   {
     id: 3,
     name: "第一教学楼",
+    icon: "teaching1",
     latitude: 30.315126,
     longitude: 120.381894,
     description: "西侧教学楼，连廊和窗格光影适合日常校园风拍摄。",
@@ -66,6 +70,7 @@ const BUILDINGS = [
   {
     id: 4,
     name: "第二教学楼",
+    icon: "teaching2",
     latitude: 30.314727,
     longitude: 120.382694,
     description: "中部教学楼，课间人流与走廊纵深可作纪实题材。",
@@ -73,6 +78,7 @@ const BUILDINGS = [
   {
     id: 5,
     name: "实训楼",
+    icon: "training",
     latitude: 30.314528,
     longitude: 120.383495,
     description: "东侧实训区域，现代风格外立面适合几何线条构图。",
@@ -80,6 +86,7 @@ const BUILDINGS = [
   {
     id: 6,
     name: "体育馆",
+    icon: "stadium",
     latitude: 30.31445,
     longitude: 120.382,
     description: "校园南侧运动场馆，操场看台与跑道适合运动主题拍摄。",
@@ -87,6 +94,7 @@ const BUILDINGS = [
   {
     id: 7,
     name: "学生食堂",
+    icon: "canteen",
     latitude: 30.314227,
     longitude: 120.382895,
     description: "生活区中心，傍晚灯光与烟火气适合生活感记录。",
@@ -94,6 +102,7 @@ const BUILDINGS = [
   {
     id: 8,
     name: "学生活动中心",
+    icon: "activity",
     latitude: 30.314628,
     longitude: 120.383995,
     description: "社团活动聚集地，活动海报墙与走廊适合人文题材。",

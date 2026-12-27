@@ -1,6 +1,10 @@
 // pages/index/index.js —— 校园 2D 地图主页
 const { CAMPUS, BUILDINGS, MAP_BOUNDS } = require("../../config/campus");
-const { buildMarkers } = require("../../utils/map");
+const { OVERLAY_AREAS, OVERLAY_ROADS } = require("../../config/campusGeometry");
+const { buildMarkers, buildOverlay } = require("../../utils/map");
+
+// 校园矢量叠加层（高德风色块），在页面加载时由静态配置一次性转换
+const MAP_OVERLAY = buildOverlay(OVERLAY_AREAS, OVERLAY_ROADS);
 
 // 自定义标注依赖成员 A 的公共模块（config/features.js、utils/customMarker.js）。
 // 在 A 的分支合入 dev 之前，页面降级为功能关闭状态，现有楼栋地图行为保持不变。
@@ -81,6 +85,8 @@ Page({
     campus: CAMPUS,
     buildings: BUILDINGS,
     markers: [],
+    overlayPolygons: MAP_OVERLAY.polygons,
+    overlayPolylines: MAP_OVERLAY.polyline,
     latitude: CAMPUS.center.latitude,
     longitude: CAMPUS.center.longitude,
     scale: CAMPUS.defaultScale,
