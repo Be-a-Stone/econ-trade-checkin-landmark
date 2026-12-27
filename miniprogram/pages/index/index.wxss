@@ -29,74 +29,7 @@ page {
   height: 100%;
 }
 
-/* ========== 右侧悬浮工具栏（高德同款白色胶囊卡片） ========== */
-.map-toolbar {
-  position: absolute;
-  right: 24rpx;
-  top: 24rpx;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12rpx;
-  z-index: 10;
-}
-
-.toolbar-pill {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow: hidden;
-  border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow: var(--amap-shadow);
-}
-
-.tool-btn {
-  width: 84rpx;
-  padding: 12rpx 0 10rpx;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6rpx;
-  color: var(--amap-text-1);
-  box-sizing: border-box;
-}
-
-.tool-btn-label {
-  font-size: 20rpx;
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-  letter-spacing: 0.5rpx;
-}
-
-.tool-btn-hover {
-  background: var(--amap-press-bg);
-}
-
-.icon-reset {
-  position: relative;
-  width: 34rpx;
-  height: 34rpx;
-  border-radius: 50%;
-  border: 4rpx solid currentColor;
-  box-sizing: border-box;
-}
-
-.icon-reset::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 8rpx;
-  height: 8rpx;
-  border-radius: 50%;
-  background: currentColor;
-  transform: translate(-50%, -50%);
-}
-
-/* 右下悬浮定位胶囊：定位按钮，校园内时把地图移到“我的位置” */
+/* ========== 右下悬浮定位胶囊：定位按钮，校园内时把地图移到“我的位置” ========== */
 .map-nav-pill {
   position: absolute;
   right: 24rpx;
@@ -119,6 +52,10 @@ page {
   align-items: center;
   justify-content: center;
   color: var(--amap-text-1);
+}
+
+.nav-btn-hover {
+  background: var(--amap-press-bg);
 }
 
 /* 定位图标：圆环 + 中心点 + 四个方向刻度（瞄准器） */

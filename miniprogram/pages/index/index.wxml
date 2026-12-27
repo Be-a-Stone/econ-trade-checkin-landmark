@@ -29,19 +29,9 @@
     bindtouchcancel="onPressLayerCancel"
   ></view>
 
-  <!-- 右侧悬浮工具栏：仅保留一个复位按钮（白色胶囊卡片） -->
-  <view class="map-toolbar">
-    <view class="toolbar-pill">
-      <view class="tool-btn" hover-class="tool-btn-hover" bindtap="onRecenter">
-        <view class="icon-reset"></view>
-        <text class="tool-btn-label">复位</text>
-      </view>
-    </view>
-  </view>
-
   <!-- 右下定位胶囊：定位按钮，校园内时把地图移到“我的位置” -->
   <view class="map-nav-pill">
-    <view class="nav-btn" hover-class="tool-btn-hover" bindtap="onLocateUser">
+    <view class="nav-btn" hover-class="nav-btn-hover" bindtap="onLocateUser">
       <view class="icon-locate"></view>
     </view>
   </view>
