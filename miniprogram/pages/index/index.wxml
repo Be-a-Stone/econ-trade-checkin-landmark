@@ -103,18 +103,8 @@
     </view>
   </view>
 
-  <!-- 底部面板：搜索栏（纯展示）+ 校园地标快捷入口（点击定位到对应地标） -->
+  <!-- 底部面板：校园地标快捷入口（点击定位到对应地标）+ 底部导航 -->
   <view class="home-panel">
-    <view class="search-bar">
-      <view class="icon-search"></view>
-      <view class="search-badge">榜</view>
-      <text class="search-text">杭州市渔具店榜</text>
-      <view class="icon-camera"></view>
-      <view class="search-mic">
-        <view class="icon-mic"></view>
-      </view>
-    </view>
-
     <view class="func-grid">
       <view class="func-row">
         <view class="func-item" hover-class="func-item-hover" data-id="gate" bindtap="onQuickLocationTap">
@@ -138,7 +128,7 @@
           <text class="func-label">体育馆</text>
         </view>
       </view>
-      <view class="func-row">
+      <view class="func-row func-row-last">
         <view class="func-item" hover-class="func-item-hover" data-id="7" bindtap="onQuickLocationTap">
           <image class="func-icon" src="/images/map/landmark/canteen.png" mode="aspectFit" />
           <text class="func-label">学生食堂</text>
@@ -159,6 +149,22 @@
           <image class="func-icon" src="/images/map/landmark/all.png" mode="aspectFit" />
           <text class="func-label">全部地标</text>
         </view>
+      </view>
+    </view>
+
+    <view class="bottom-nav">
+      <view class="nav-item nav-item-active">
+        <view class="nav-icon"><view class="glyph-home"></view></view>
+        <text class="nav-label">首页</text>
+      </view>
+      <view class="nav-item">
+        <view class="nav-icon"><view class="icon-pin"></view></view>
+        <text class="nav-label">探索</text>
+      </view>
+      <view class="nav-item">
+        <view class="nav-icon"><view class="glyph-person"></view></view>
+        <text class="nav-label">我的</text>
+        <view class="nav-badge">年报</view>
       </view>
     </view>
   </view>
