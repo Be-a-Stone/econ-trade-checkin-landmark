@@ -78,11 +78,10 @@ const HOME_PANEL_HEIGHT_RPX = 570;
 
 const USER_STORAGE_KEY = "photoMapUser";
 
-// 生成底部导航的激活样式类
+// 生成底部导航的激活样式类（首页只可能是 home 或 mine 抽屉）
 function navActiveFor(nav) {
   return {
     home: nav === "home" ? "nav-item-active" : "",
-    explore: nav === "explore" ? "nav-item-active" : "",
     mine: nav === "mine" ? "nav-item-active" : "",
   };
 }
@@ -127,12 +126,10 @@ Page({
     selectedTarget: null,
     // 长按选点模式入口按钮的高亮态（跟随 targetPicking，单独维护以配合 hover-class 按压反馈）
     targetPickingHover: "",
-    // 底部导航当前激活项：home | explore | mine；explore / mine 对应从底部拉起的抽屉
+    // 底部导航当前激活项：home | mine；explore 是独立页面 pages/explore/explore，点它直接跳转
     activeNav: "home",
     // 导航项激活样式类（预先算好，模板里只做取值）
-    navActive: { home: "nav-item-active", explore: "", mine: "" },
-    // 探索抽屉里的风景照占位卡片数量（图片上传前先显示 9 个空白位）
-    exploreSlots: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    navActive: { home: "nav-item-active", mine: "" },
     // 微信账号登录态（默认未登录，不影响地图与其他功能使用）
     loggedIn: false,
     nickName: "",
@@ -692,20 +689,41 @@ Page({
     this.setData({ scale });
   },
 
-  // ===== 底部导航：首页 / 探索 / 我的 =====
+  // ===== 底部导航：首页 / 探索（独立页面） / 我的（底部抽屉） =====
   onNavTap(e) {
     const nav = String((e && e.currentTarget && e.currentTarget.dataset.nav) || "home");
     if (nav === "home") {
       this.setData({ activeNav: "home", navActive: navActiveFor("home") });
       return;
     }
-    if (nav !== "explore" && nav !== "mine") return;
+    if (nav === "explore") {
+      this.openExplorePage();
+      return;
+    }
+    if (nav !== "mine") return;
+    this.openMineSheet();
+  },
+
+  // 探索：跳转到独立的探索页（高德“探索”同款整页，而不是从底部弹出的抽屉）
+  openExplorePage() {
+    this.clearPressTimer();
+    this.setData({ activeNav: "home", navActive: navActiveFor("home") });
+    wx.navigateTo({
+      url: "/pages/explore/explore",
+      fail: () => {
+        wx.showToast({ title: "探索页打开失败，请重试", icon: "none" });
+      },
+    });
+  },
+
+  // 打开“我的”抽屉（探索页点“我的”返回地图页后也会调用这里）
+  openMineSheet() {
     this.clearPressTimer();
     // 打开抽屉时收起可能存在的卡片 / 选点模式，避免层叠遮挡
     this.applyState(
       {
-        activeNav: nav,
-        navActive: navActiveFor(nav),
+        activeNav: "mine",
+        navActive: navActiveFor("mine"),
         selectedBuilding: null,
         selectedCustomPlace: null,
         selectedTarget: null,

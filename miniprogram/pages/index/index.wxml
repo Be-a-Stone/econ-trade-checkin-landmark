@@ -160,7 +160,7 @@
         <text class="nav-label">首页</text>
       </view>
       <view
-        class="nav-item {{navActive.explore}}"
+        class="nav-item"
         hover-class="nav-item-hover"
         hover-stay-time="80"
         data-nav="explore"
@@ -179,24 +179,6 @@
         <view class="nav-icon"><view class="glyph-person"></view></view>
         <text class="nav-label">我的</text>
         <view class="nav-badge">年报</view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 探索抽屉：从底部拉起，展示校园风景照（图片待上传，先占位空白卡片） -->
-  <view class="sheet-layer" wx:if="{{activeNav === 'explore'}}" catchtouchmove="noop">
-    <view class="sheet-mask" catchtap="onCloseSheet"></view>
-    <view class="drawer drawer-explore" catchtap="noop">
-      <view class="drawer-handle" hover-class="drawer-handle-hover" catchtap="onCloseSheet"></view>
-      <view class="drawer-head">
-        <view class="drawer-title">探索经贸</view>
-        <text class="drawer-sub">校园风景照 · 即将上线</text>
-      </view>
-      <view class="photo-grid">
-        <view class="photo-slot" wx:for="{{exploreSlots}}" wx:key="*this">
-          <view class="photo-slot-icon"></view>
-          <text class="photo-slot-text">照片待上传</text>
-        </view>
       </view>
     </view>
   </view>

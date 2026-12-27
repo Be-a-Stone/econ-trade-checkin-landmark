@@ -1,0 +1,77 @@
+<!--pages/explore/explore.wxml：探索页（独立页面，高德“探索”同款）——校园风景照画廊，图片上传前先显示空白占位-->
+<view class="explore-page">
+  <!-- 顶部标题 + 分类筛选 -->
+  <view class="explore-header">
+    <view class="explore-heading">
+      <text class="explore-title">发现经贸好风景</text>
+      <text class="explore-sub">校园风景照 · 照片上传后在这里展示</text>
+    </view>
+    <scroll-view class="chip-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view class="chip-row">
+        <view
+          wx:for="{{categories}}"
+          wx:key="key"
+          class="chip {{activeCategory === item.key ? 'chip-active' : ''}}"
+          hover-class="chip-hover"
+          hover-stay-time="80"
+          data-key="{{item.key}}"
+          bindtap="onCategoryTap"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 两列照片卡片流：图片未上传前显示空白卡片 -->
+  <scroll-view class="explore-body" scroll-y="{{true}}">
+    <view class="photo-grid">
+      <view class="photo-card" wx:for="{{slots}}" wx:key="id">
+        <view class="photo-thumb">
+          <view class="photo-slot-icon"></view>
+        </view>
+        <view class="photo-card-body">
+          <text class="photo-card-title">{{item.title}}</text>
+          <view class="photo-card-meta">
+            <text class="photo-card-area">{{item.area}}</text>
+            <text class="photo-card-status">待上传</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="explore-end">更多校园风景照即将上传</view>
+  </scroll-view>
+
+  <!-- 底部导航：与首页共用样式，当前页高亮“探索” -->
+  <view class="bottom-nav explore-bottom-nav">
+    <view
+      class="nav-item {{navActive.home}}"
+      hover-class="nav-item-hover"
+      hover-stay-time="80"
+      data-nav="home"
+      bindtap="onNavTap"
+    >
+      <view class="nav-icon"><view class="glyph-home"></view></view>
+      <text class="nav-label">首页</text>
+    </view>
+    <view
+      class="nav-item {{navActive.explore}}"
+      hover-class="nav-item-hover"
+      hover-stay-time="80"
+      data-nav="explore"
+      bindtap="onNavTap"
+    >
+      <view class="nav-icon"><view class="icon-pin"></view></view>
+      <text class="nav-label">探索</text>
+    </view>
+    <view
+      class="nav-item {{navActive.mine}}"
+      hover-class="nav-item-hover"
+      hover-stay-time="80"
+      data-nav="mine"
+      bindtap="onNavTap"
+    >
+      <view class="nav-icon"><view class="glyph-person"></view></view>
+      <text class="nav-label">我的</text>
+      <view class="nav-badge">年报</view>
+    </view>
+  </view>
+</view>
