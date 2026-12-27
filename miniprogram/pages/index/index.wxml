@@ -22,6 +22,15 @@
     bindtap="onMapTap"
   />
 
+  <!-- 左上品牌徽章：校徽 + 名称，进门第一眼的学校辨识度 -->
+  <view class="brand-chip">
+    <image class="brand-chip-logo" src="/images/brand/emblem.png" mode="aspectFit" />
+    <view class="brand-chip-text">
+      <text class="brand-chip-title">浙经贸拍照地图</text>
+      <text class="brand-chip-sub">ZJIET · CAMPUS MAP</text>
+    </view>
+  </view>
+
   <!-- 长按选点模式下的透明触控层：仅 targetPicking 为真时渲染，不拦截时地图交互保持不变 -->
   <view
     wx:if="{{targetPicking}}"
@@ -32,7 +41,7 @@
     bindtouchcancel="onPressLayerCancel"
   ></view>
 
-  <!-- 右下悬浮胶囊：长按选点（feature flag 控制）+ 定位按钮，校园内时把地图移到“我的位置” -->
+  <!-- 右下悬浮胶囊：长按选点（feature flag 控制）+ 定位按钮，把地图移到“我的位置” -->
   <view class="map-nav-pill">
     <view
       wx:if="{{longPressTargetEnabled}}"
@@ -40,11 +49,11 @@
       hover-class="nav-btn-hover"
       bindtap="onToggleTargetPicking"
     >
-      <view class="icon-target"></view>
+      <image class="nav-btn-icon" src="{{targetPicking ? '/images/map/ui/pick-on.png' : '/images/map/ui/pick.png'}}" mode="aspectFit" />
     </view>
     <view wx:if="{{longPressTargetEnabled}}" class="nav-divider"></view>
     <view class="nav-btn" hover-class="nav-btn-hover" bindtap="onLocateUser">
-      <view class="icon-locate"></view>
+      <image class="nav-btn-icon" src="/images/map/ui/locate.png" mode="aspectFit" />
     </view>
   </view>
 
@@ -55,9 +64,9 @@
   </view>
 
   <!-- 楼栋信息卡 -->
-  <view class="info-card" wx:if="{{selectedBuilding}}">
+  <view class="info-card" style="{{cardLiftStyle}}" wx:if="{{selectedBuilding}}">
     <view class="info-head">
-      <view class="info-badge"></view>
+      <image class="info-avatar" src="/images/map/landmark/{{selectedBuilding.icon}}.png" mode="aspectFit" />
       <view class="info-title">{{selectedBuilding.name}}</view>
       <view class="info-close" hover-class="info-close-hover" hover-stay-time="80" bindtap="onCloseCard"><view class="info-close-face"></view></view>
     </view>
@@ -68,9 +77,9 @@
   </view>
 
   <!-- 自定义标注点卡片 -->
-  <view class="info-card info-card-custom" wx:if="{{selectedCustomPlace}}">
+  <view class="info-card info-card-custom" style="{{cardLiftStyle}}" wx:if="{{selectedCustomPlace}}">
     <view class="info-head">
-      <view class="info-badge"></view>
+      <image class="info-avatar" src="/images/map/marker-custom.png" mode="aspectFit" />
       <view class="info-title">{{selectedCustomPlace.name}}</view>
       <view class="info-close" hover-class="info-close-hover" hover-stay-time="80" bindtap="onCloseCard"><view class="info-close-face"></view></view>
     </view>
@@ -84,9 +93,9 @@
   </view>
 
   <!-- 目标信息卡 -->
-  <view class="info-card info-card-target" wx:if="{{selectedTarget}}">
+  <view class="info-card info-card-target" style="{{cardLiftStyle}}" wx:if="{{selectedTarget}}">
     <view class="info-head">
-      <view class="info-badge"></view>
+      <image class="info-avatar" src="/images/map/marker-target.png" mode="aspectFit" />
       <view class="info-title">{{selectedTarget.name}}</view>
       <view class="info-close" hover-class="info-close-hover" hover-stay-time="80" bindtap="onCloseCard"><view class="info-close-face"></view></view>
     </view>
@@ -99,8 +108,17 @@
     </view>
   </view>
 
-  <!-- 底部面板：校园地标快捷入口（点击定位到对应地标）+ 底部导航 -->
-  <view class="home-panel">
+  <!-- 底部面板：品牌条 + 校园地标快捷入口 + 底部导航 -->
+  <view class="home-panel" id="homePanel">
+    <view class="brand-strip">
+      <image class="brand-emblem" src="/images/brand/emblem.png" mode="aspectFit" />
+      <view class="brand-meta">
+        <image class="brand-wordmark" src="/images/brand/wordmark-red.png" mode="aspectFit" />
+        <text class="brand-sub">浙江经贸职业技术学院 · ZJIET SINCE 1979</text>
+      </view>
+      <view class="brand-tag">厚德 · 崇商</view>
+    </view>
+
     <view class="func-grid">
       <view class="func-row">
         <view class="func-item" hover-class="func-item-hover" data-id="gate" bindtap="onQuickLocationTap">
@@ -156,7 +174,7 @@
         data-nav="home"
         bindtap="onNavTap"
       >
-        <view class="nav-icon"><view class="glyph-home"></view></view>
+        <view class="nav-icon"><image class="nav-img" src="{{activeNav === 'home' ? '/images/map/ui/nav-home-on.png' : '/images/map/ui/nav-home-off.png'}}" mode="aspectFit" /></view>
         <text class="nav-label">首页</text>
       </view>
       <view
@@ -166,7 +184,7 @@
         data-nav="explore"
         bindtap="onNavTap"
       >
-        <view class="nav-icon"><view class="icon-pin"></view></view>
+        <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-explore-off.png" mode="aspectFit" /></view>
         <text class="nav-label">探索</text>
       </view>
       <view
@@ -176,7 +194,7 @@
         data-nav="mine"
         bindtap="onNavTap"
       >
-        <view class="nav-icon"><view class="glyph-person"></view></view>
+        <view class="nav-icon"><image class="nav-img" src="{{activeNav === 'mine' ? '/images/map/ui/nav-mine-on.png' : '/images/map/ui/nav-mine-off.png'}}" mode="aspectFit" /></view>
         <text class="nav-label">我的</text>
         <view class="nav-badge">年报</view>
       </view>
@@ -188,9 +206,9 @@
     <view class="sheet-mask" catchtap="onCloseSheet"></view>
     <view class="drawer drawer-mine" catchtap="noop">
       <view class="drawer-handle" hover-class="drawer-handle-hover" catchtap="onCloseSheet"></view>
-      <view class="mine-profile">
-        <view class="mine-avatar {{loggedIn ? 'mine-avatar-on' : ''}}">
-          <view class="glyph-person"></view>
+      <view class="mine-hero">
+        <view class="mine-avatar">
+          <image class="mine-emblem" src="/images/brand/emblem-white.png" mode="aspectFit" />
         </view>
         <view class="mine-info">
           <text class="mine-name">{{loggedIn ? nickName : '未登录'}}</text>

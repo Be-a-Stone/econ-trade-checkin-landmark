@@ -1,32 +1,41 @@
-<!--pages/explore/explore.wxml：探索页（独立页面，高德“探索”同款）——校园风景照画廊，图片上传前先显示空白占位-->
+<!--pages/explore/explore.wxml：探索页（独立页面）——经贸红渐变头图 + 分类筛选 + 两列照片卡片流（图片待上传，先用分类渐变插画占位）-->
 <view class="explore-page">
-  <!-- 顶部标题 + 分类筛选 -->
-  <view class="explore-header">
-    <view class="explore-heading">
-      <text class="explore-title">发现经贸好风景</text>
-      <text class="explore-sub">校园风景照 · 照片上传后在这里展示</text>
+  <!-- 顶部品牌头图 -->
+  <view class="explore-hero">
+    <image class="explore-hero-mark" src="/images/brand/emblem-white.png" mode="aspectFit" />
+    <view class="explore-hero-row">
+      <view class="explore-hero-pill"><view class="explore-hero-dot"></view>ZJIET · EXPLORE</view>
     </view>
-    <scroll-view class="chip-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
-      <view class="chip-row">
-        <view
-          wx:for="{{categories}}"
-          wx:key="key"
-          class="chip {{activeCategory === item.key ? 'chip-active' : ''}}"
-          hover-class="chip-hover"
-          hover-stay-time="80"
-          data-key="{{item.key}}"
-          bindtap="onCategoryTap"
-        >{{item.label}}</view>
-      </view>
-    </scroll-view>
+    <text class="explore-title">发现经贸好风景</text>
+    <text class="explore-sub">校园风景照 · 照片上传后在这里展示</text>
+    <view class="explore-chips">
+      <scroll-view class="chip-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+        <view class="chip-row">
+          <view
+            wx:for="{{categories}}"
+            wx:key="key"
+            class="chip {{activeCategory === item.key ? 'chip-active' : ''}}"
+            hover-class="chip-hover"
+            hover-stay-time="80"
+            data-key="{{item.key}}"
+            bindtap="onCategoryTap"
+          >{{item.label}}</view>
+        </view>
+      </scroll-view>
+    </view>
   </view>
 
-  <!-- 两列照片卡片流：图片未上传前显示空白卡片 -->
+  <!-- 两列照片卡片流 -->
   <scroll-view class="explore-body" scroll-y="{{true}}">
+    <view class="explore-count">
+      <text class="explore-count-title">{{activeCategoryLabel}}</text>
+      <text class="explore-count-num">{{slots.length}} 个机位</text>
+    </view>
     <view class="photo-grid">
       <view class="photo-card" wx:for="{{slots}}" wx:key="id">
         <view class="photo-thumb">
-          <view class="photo-slot-icon"></view>
+          <image class="photo-thumb-img" src="{{item.thumb}}" mode="aspectFill" />
+          <view class="photo-tag">{{item.categoryLabel}}</view>
         </view>
         <view class="photo-card-body">
           <text class="photo-card-title">{{item.title}}</text>
@@ -37,19 +46,23 @@
         </view>
       </view>
     </view>
-    <view class="explore-end">更多校园风景照即将上传</view>
+    <view class="explore-end">
+      <view class="explore-end-line"></view>
+      <text>更多校园风景照即将上传</text>
+      <view class="explore-end-line explore-end-line-r"></view>
+    </view>
   </scroll-view>
 
-  <!-- 底部导航：与首页共用样式，当前页高亮“探索” -->
+  <!-- 底部导航：与首页共用组件样式，当前页高亮“探索” -->
   <view class="bottom-nav explore-bottom-nav">
     <view
-      class="nav-item {{navActive.home}}"
+      class="nav-item"
       hover-class="nav-item-hover"
       hover-stay-time="80"
       data-nav="home"
       bindtap="onNavTap"
     >
-      <view class="nav-icon"><view class="glyph-home"></view></view>
+      <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-home-off.png" mode="aspectFit" /></view>
       <text class="nav-label">首页</text>
     </view>
     <view
@@ -59,17 +72,17 @@
       data-nav="explore"
       bindtap="onNavTap"
     >
-      <view class="nav-icon"><view class="icon-pin"></view></view>
+      <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-explore-on.png" mode="aspectFit" /></view>
       <text class="nav-label">探索</text>
     </view>
     <view
-      class="nav-item {{navActive.mine}}"
+      class="nav-item"
       hover-class="nav-item-hover"
       hover-stay-time="80"
       data-nav="mine"
       bindtap="onNavTap"
     >
-      <view class="nav-icon"><view class="glyph-person"></view></view>
+      <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-mine-off.png" mode="aspectFit" /></view>
       <text class="nav-label">我的</text>
       <view class="nav-badge">年报</view>
     </view>

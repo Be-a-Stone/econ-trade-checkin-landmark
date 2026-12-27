@@ -4,9 +4,10 @@ const CUSTOM_MARKER_NAME = "自定义拍照点";
 const DEFAULT_MARKER_SIZE = 28;
 const ACTIVE_MARKER_SIZE = 36;
 const CUSTOM_MARKER_ICON = "/images/map/marker-custom.png";
+// “经贸红”视觉：自定义点用暖橙气泡（与自定义 marker 的橙色呼应），选中态用亮橙
 const CALLOUT_COLOR = "#ffffff";
-const CALLOUT_IDLE_BG = "#2f3b4a";
-const CALLOUT_ACTIVE_BG = "#f08a24";
+const CALLOUT_IDLE_BG = "#e8631a";
+const CALLOUT_ACTIVE_BG = "#d9251f";
 
 // 坐标校验：默认不限制范围（任意地图位置均可）；仅在显式传入 bounds 时校验是否落在矩形内（含边界点）
 function isWithinBounds(latitude, longitude, bounds) {

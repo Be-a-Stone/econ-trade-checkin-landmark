@@ -10,24 +10,35 @@ function navActiveFor(nav) {
   };
 }
 
-// 按分类筛选照片占位；key 为 all 时返回全部
-function spotsFor(category) {
+// 分类中文名（用于照片卡片角标与分组标题）
+function categoryLabel(key) {
+  const hit = EXPLORE_CATEGORIES.find((item) => item.key === key);
+  return hit ? hit.label : "";
+}
+
+// 按分类筛选照片占位，并补上卡片展示用的缩略图与分类名；key 为 all 时返回全部
+function slotsFor(category) {
   return EXPLORE_SPOTS.filter(
     (spot) => category === "all" || spot.category === category,
-  );
+  ).map((spot) => ({
+    ...spot,
+    thumb: `/images/explore/thumb-${spot.category}.png`,
+    categoryLabel: categoryLabel(spot.category),
+  }));
 }
 
 Page({
   data: {
     categories: EXPLORE_CATEGORIES,
     activeCategory: "all",
+    activeCategoryLabel: "全部机位",
     slots: [],
     // 底部导航激活样式类（本页固定高亮“探索”）
     navActive: navActiveFor("explore"),
   },
 
   onLoad() {
-    this.setData({ slots: spotsFor(this.data.activeCategory) });
+    this.setData({ slots: slotsFor(this.data.activeCategory) });
   },
 
   onCategoryTap(e) {
@@ -35,7 +46,8 @@ Page({
     if (key === this.data.activeCategory) return;
     this.setData({
       activeCategory: key,
-      slots: spotsFor(key),
+      activeCategoryLabel: key === "all" ? "全部机位" : categoryLabel(key),
+      slots: slotsFor(key),
     });
   },
 

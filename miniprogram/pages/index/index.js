@@ -74,7 +74,7 @@ const USER_LOCATION_DOT_SIZE = 22;
 const USER_LOCATION_HALO_SIZE = 60;
 // 底部面板（两行地标宫格 + 底部导航）高度（rpx，与 index.wxss 的 --home-h 保持一致）。
 // 地图中心点会被偏移到面板上方可见区域的中点，避免“我的位置”蓝点被面板遮挡。
-const HOME_PANEL_HEIGHT_RPX = 570;
+const HOME_PANEL_HEIGHT_RPX = 740;
 
 const USER_STORAGE_KEY = "photoMapUser";
 
@@ -135,6 +135,9 @@ Page({
     nickName: "",
     // 是否正在显示“我的位置”蓝点（定位成功即显示，不再限制在校园范围内）
     showLocation: false,
+    // 底部面板实测高度（rpx，0 表示尚未测量，此时使用 CSS 回退值）与信息卡的内联定位样式
+    homePanelHeightRpx: 0,
+    cardLiftStyle: "",
   },
 
   onLoad() {
@@ -153,18 +156,49 @@ Page({
   onReady() {
     this.mapCtx = wx.createMapContext(MAP_ID, this);
     this.applyCenterOffset();
+    this.measureHomePanel();
+  },
+
+  // 实测底部面板（品牌条 + 两行地标宫格 + 底部导航）高度并换算成 rpx：
+  // 大字号模式下文字换行会让面板变高，固定常量会把信息卡压在面板下面，这里以实测值为准。
+  measureHomePanel() {
+    if (typeof this.createSelectorQuery !== "function") return;
+    const query = this.createSelectorQuery();
+    query
+      .select("#homePanel")
+      .boundingClientRect((rect) => {
+        const height = Number(rect && rect.height);
+        if (!Number.isFinite(height) || height <= 0) return;
+        const windowWidth = this.windowMetrics().windowWidth;
+        const panelRpx = Math.round((height * 750) / windowWidth);
+        if (panelRpx <= 0 || panelRpx === this.data.homePanelHeightRpx) return;
+        this.homePanelHeightPx = height;
+        // 信息卡底边 = 面板实测高度 + 108rpx（与 index.wxss 中 .info-card 的偏移一致）
+        const cardLiftStyle =
+          "bottom: calc(" + panelRpx + "rpx + 108rpx + env(safe-area-inset-bottom));";
+        this.setData({ homePanelHeightRpx: panelRpx, cardLiftStyle });
+        this.applyCenterOffset();
+      })
+      .exec();
+  },
+
+  windowMetrics() {
+    const info =
+      (typeof wx.getWindowInfo === "function" && wx.getWindowInfo()) ||
+      wx.getSystemInfoSync();
+    return {
+      windowHeight: info.windowHeight || 667,
+      windowWidth: info.windowWidth || 375,
+    };
   },
 
   // 把地图中心点偏移到“底部面板上方可见区域”的中点（setCenterOffset 取值范围 0.25~0.75）。
   // 这样定位、复位等以中心点对齐的操作都落在用户真正看得见的位置，蓝点不会被面板盖住。
   applyCenterOffset() {
     if (!this.mapCtx || typeof this.mapCtx.setCenterOffset !== "function") return;
-    const info =
-      (typeof wx.getWindowInfo === "function" && wx.getWindowInfo()) ||
-      wx.getSystemInfoSync();
-    const windowHeight = info.windowHeight || 667;
-    const windowWidth = info.windowWidth || 375;
-    const panelHeight = (HOME_PANEL_HEIGHT_RPX * windowWidth) / 750;
+    const { windowHeight, windowWidth } = this.windowMetrics();
+    const panelHeight =
+      this.homePanelHeightPx || (HOME_PANEL_HEIGHT_RPX * windowWidth) / 750;
     const visibleHeight = Math.max(0, windowHeight - panelHeight);
     const ratio = Number(
       Math.min(0.75, Math.max(0.25, visibleHeight / 2 / windowHeight)).toFixed(3),
