@@ -125,8 +125,12 @@ Page({
     const windowWidth = info.windowWidth || 375;
     const panelHeight = (HOME_PANEL_HEIGHT_RPX * windowWidth) / 750;
     const visibleHeight = Math.max(0, windowHeight - panelHeight);
-    const ratio = Math.min(0.75, Math.max(0.25, visibleHeight / 2 / windowHeight));
-    this.mapCtx.setCenterOffset({ offset: [0.5, Number(ratio.toFixed(3))] });
+    const ratio = Number(
+      Math.min(0.75, Math.max(0.25, visibleHeight / 2 / windowHeight)).toFixed(3),
+    );
+    // 记录纵向偏移比例：latitude/longitude 对应的中心点位于视口高度的 ratio 处
+    this.centerOffsetRatio = ratio;
+    this.mapCtx.setCenterOffset({ offset: [0.5, ratio] });
   },
 
   onShow() {
@@ -235,12 +239,20 @@ Page({
     ];
   },
 
-  // 更新蓝点显示状态并同步 markers
+  // 更新蓝点显示状态并同步 markers；位置与显示状态都没变化时不重复 setData
   setUserLocation(location) {
-    this.userLocation = location || null;
-    const showLocation = !!this.userLocation;
+    const next = location || null;
+    const prev = this.userLocation || null;
+    const unchanged =
+      (!next && !prev) ||
+      (!!next &&
+        !!prev &&
+        Math.abs(next.latitude - prev.latitude) <= BOUNDS_EPSILON &&
+        Math.abs(next.longitude - prev.longitude) <= BOUNDS_EPSILON);
+    const showLocation = !!next;
+    this.userLocation = next;
     if (this.data.showLocation === showLocation) {
-      this.updateMarkers(this.data.selectedId);
+      if (!unchanged) this.updateMarkers(this.data.selectedId);
     } else {
       this.setData({ showLocation }, () => {
         this.updateMarkers(this.data.selectedId);
@@ -349,14 +361,10 @@ Page({
       patch.longitude = building.longitude;
       patch.scale = CAMPUS.focusScale;
     }
+    // 定位完全由上面的 latitude/longitude/scale 驱动；
+    // MapContext.moveToLocation 不接受坐标参数且只会跳到“当前定位点”，不要调用
     this.setData(patch, () => {
       this.updateMarkers(id);
-      if (focus && this.mapCtx) {
-        this.mapCtx.moveToLocation({
-          latitude: building.latitude,
-          longitude: building.longitude,
-        });
-      }
     });
   },
 
@@ -375,7 +383,11 @@ Page({
     });
   },
 
-  // 视口越界时计算边界内的中心点与缩放级别，自动回弹到允许范围
+  // 视口越界时计算边界内的锚点与缩放级别，自动回弹到允许范围。
+  // region 是视口的完整范围；地图设置了纵向中心偏移（setCenterOffset），
+  // latitude/longitude 对应的中心点位于视口高度 ratio 处而非几何中点，
+  // 所以直接用按当前缩放比例换算出的锚点与 region 对比，不把几何中点当作中心，
+  // 否则每次回弹都会产生偏移、反复 setData 导致地图抖动卡顿。
   enforceBounds(region, currentScale) {
     if (!region || !region.southwest || !region.northeast) return;
     const sw = region.southwest;
@@ -395,46 +407,54 @@ Page({
       viewLatSpan / boundLatSpan,
       viewLngSpan / boundLngSpan,
     );
-    let fitLatSpan = viewLatSpan;
-    let fitLngSpan = viewLngSpan;
     if (overflowRatio > 1) {
       scale = Math.min(
         CAMPUS.maxScale,
         Math.ceil(currentScale + Math.log2(overflowRatio) + 0.001),
       );
-      const zoomFactor = Math.pow(2, currentScale - scale);
-      fitLatSpan = viewLatSpan * zoomFactor;
-      fitLngSpan = viewLngSpan * zoomFactor;
     }
+    // 换算到目标缩放级别后视口应达到的范围
+    const zoomFactor = Math.pow(2, currentScale - scale);
+    const fitLatSpan = viewLatSpan * zoomFactor;
+    const fitLngSpan = viewLngSpan * zoomFactor;
 
-    // 将视口中心限制在边界内，保证四条边都不超出 MAP_BOUNDS
-    const centerLat = (sw.latitude + ne.latitude) / 2;
+    // 锚点：缩放前视口内实际作为 latitude/longitude 的点（距视口顶部的比例）
+    const ratio =
+      typeof this.centerOffsetRatio === "number" ? this.centerOffsetRatio : 0.5;
+    const anchorLat = ne.latitude - fitLatSpan * ratio;
     const centerLng = (sw.longitude + ne.longitude) / 2;
-    const halfLat = fitLatSpan / 2;
-    const halfLng = fitLngSpan / 2;
-    const minLat = boundSW.latitude + halfLat;
-    const maxLat = boundNE.latitude - halfLat;
-    const minLng = boundSW.longitude + halfLng;
-    const maxLng = boundNE.longitude - halfLng;
+
+    // 限制锚点位置，保证视口四条边都不超出 MAP_BOUNDS：
+    // 锚点距视口顶部 ratio，视口北缘 = anchorLat + fitLatSpan * ratio <= boundNE.latitude
+    // 视口南缘 = anchorLat - fitLatSpan * (1 - ratio) >= boundSW.latitude
+    // 视口比边界还大时（放大到 maxScale 仍放不下）无法满足，此时该方向保持锚点不动
+    const minLat = boundSW.latitude + fitLatSpan * (1 - ratio);
+    const maxLat = boundNE.latitude - fitLatSpan * ratio;
     const clampedLat =
       minLat <= maxLat
-        ? Math.min(maxLat, Math.max(minLat, centerLat))
-        : (boundSW.latitude + boundNE.latitude) / 2;
+        ? Math.min(maxLat, Math.max(minLat, anchorLat))
+        : anchorLat;
+    const halfLng = fitLngSpan / 2;
+    const minLng = boundSW.longitude + halfLng;
+    const maxLng = boundNE.longitude - halfLng;
     const clampedLng =
       minLng <= maxLng
         ? Math.min(maxLng, Math.max(minLng, centerLng))
-        : (boundSW.longitude + boundNE.longitude) / 2;
+        : centerLng;
 
-    // 仅在确实需要放大或把中心拉回边界内时才更新地图，避免重复触发
-    const scaleChanged = scale !== currentScale;
-    const centerChanged =
-      Math.abs(clampedLat - centerLat) > BOUNDS_EPSILON ||
-      Math.abs(clampedLng - centerLng) > BOUNDS_EPSILON;
-    if (!scaleChanged && !centerChanged) return;
+    // 仅在确实需要放大或把锚点拉回边界内时才更新地图，避免重复触发
+    const scaleChanged = Math.abs(scale - currentScale) > 0.000001;
+    const latChanged = Math.abs(clampedLat - anchorLat) > BOUNDS_EPSILON;
+    const lngChanged = Math.abs(clampedLng - centerLng) > BOUNDS_EPSILON;
+    if (!scaleChanged && !latChanged && !lngChanged) return;
+
+    // 回弹后若视口仍在边界内、只是缩放级别变了，保持锚点不动，避免视线跳回
+    const targetLat = latChanged ? clampedLat : anchorLat;
+    const targetLng = lngChanged ? clampedLng : centerLng;
 
     this.setData({
-      latitude: clampedLat,
-      longitude: clampedLng,
+      latitude: targetLat,
+      longitude: targetLng,
       scale,
     });
   },
@@ -737,9 +757,6 @@ Page({
       },
       () => {
         this.updateMarkers(0);
-        if (this.mapCtx) {
-          this.mapCtx.moveToLocation(CAMPUS.center);
-        }
       },
     );
   },
