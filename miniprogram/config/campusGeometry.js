@@ -47,18 +47,18 @@ const OVERLAY_AREAS = [
   // 运动场：田径场（跑道 + 内场）
   { fillColor: "#d9756aff", strokeColor: "#c96157ff", strokeWidth: 1, zIndex: 33, rings: TRACK_OUTER },
   { fillColor: "#8ec98aff", strokeColor: "#7dbb7aff", strokeWidth: 1, zIndex: 32, rings: TRACK_FIELD },
-  // 楼栋（米白填充 + 浅米描边）
-  { fillColor: "#eff1ecff", strokeColor: "#dcd6cbff", strokeWidth: 1, zIndex: 20, rings: BUILDINGS },
-  // 水系（高德蓝 + 描边）
-  { fillColor: "#add2ffff", strokeColor: "#9cc6f7ff", strokeWidth: 1, zIndex: 10, rings: WATERS },
+  // 楼栋（同高德：暖米白填充 + 细浅灰描边，轮廓更利落；描边需比用地底色深一档才不发虚）
+  { fillColor: "#f7f6f1ff", strokeColor: "#c2beb4ff", strokeWidth: 1.5, zIndex: 20, rings: BUILDINGS },
+  // 水系（高德蓝 + 细描边）
+  { fillColor: "#add2ffff", strokeColor: "#93c2f7ff", strokeWidth: 1, zIndex: 10, rings: WATERS },
   // 湖心岛
   { fillColor: "#dceaf0ff", strokeColor: "#dceaf0ff", strokeWidth: 1, zIndex: 9, rings: ISLANDS },
 ];
 
-// 线图层（白色路面 + 浅灰描边）；zIndex 同样越小越在上：主干 > 支路
+// 线图层（同高德：白色路面 + 极细描边，整体比之前细一档）；zIndex 同样越小越在上：主干 > 支路
 const OVERLAY_ROADS = [
-  { color: "#ffffffff", borderColor: "#d6dde3ff", borderWidth: 2, width: 7, zIndex: 1, lines: ROAD_MAIN },
-  { color: "#ffffffff", borderColor: "#dbe3e9ff", borderWidth: 1.5, width: 4, zIndex: 2, lines: ROAD_SERVICE },
+  { color: "#ffffffff", borderColor: "#dbe1e6ff", borderWidth: 1, width: 4, zIndex: 1, lines: ROAD_MAIN },
+  { color: "#ffffffff", borderColor: "#e0e6ebff", borderWidth: 0.5, width: 2.5, zIndex: 2, lines: ROAD_SERVICE },
 ];
 
 
