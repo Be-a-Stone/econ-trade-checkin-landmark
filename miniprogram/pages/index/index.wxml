@@ -22,6 +22,10 @@
     bindtap="onMapTap"
   />
 
+  <!-- 统一反馈：顶部通知条 + 确认弹窗（vant-weapp） -->
+  <van-notify id="van-notify" />
+  <van-dialog id="van-dialog" />
+
   <!-- 左上品牌徽章：校徽 + 名称，进门第一眼的学校辨识度 -->
   <view class="brand-chip">
     <image class="brand-chip-logo" src="/images/brand/emblem.png" mode="aspectFit" />
@@ -29,6 +33,13 @@
       <text class="brand-chip-title">浙经贸拍照地图</text>
       <text class="brand-chip-sub">ZJIET · CAMPUS MAP</text>
     </view>
+  </view>
+
+  <!-- 顶部搜索入口：点开搜索面板，按名称/官方楼名/拼音查找校内地点并定位 -->
+  <view class="search-entry" hover-class="search-entry-hover" hover-stay-time="80" bindtap="onOpenSearch">
+    <image class="search-entry-icon" src="/images/map/ui/search.png" mode="aspectFit" />
+    <text class="search-entry-text">搜索校内地点：图书馆 / 食堂 / 崇德楼…</text>
+    <text class="search-entry-go">搜索</text>
   </view>
 
   <!-- 长按选点模式下的透明触控层：仅 targetPicking 为真时渲染，不拦截时地图交互保持不变 -->
@@ -73,6 +84,19 @@
     <view class="info-desc">{{selectedBuilding.description}}</view>
     <view class="info-meta">
       坐标：{{selectedBuilding.latitude}}, {{selectedBuilding.longitude}}
+    </view>
+  </view>
+
+  <!-- 参考地标信息卡（校门 / 运动场 / 水体，由搜索或底部“大门”入口触发） -->
+  <view class="info-card info-card-landmark" style="{{cardLiftStyle}}" wx:if="{{selectedLandmark}}">
+    <view class="info-head">
+      <image class="info-avatar" src="{{selectedLandmark.icon}}" mode="aspectFit" />
+      <view class="info-title">{{selectedLandmark.name}}</view>
+      <view class="info-close" hover-class="info-close-hover" hover-stay-time="80" bindtap="onCloseCard"><view class="info-close-face"></view></view>
+    </view>
+    <view class="info-desc">{{selectedLandmark.description}}</view>
+    <view class="info-meta">
+      坐标：{{selectedLandmark.latitude}}, {{selectedLandmark.longitude}}
     </view>
   </view>
 
@@ -121,41 +145,41 @@
 
     <view class="func-grid">
       <view class="func-row">
-        <view class="func-item" hover-class="func-item-hover" data-id="gate" bindtap="onQuickLocationTap">
+        <view class="func-item {{gateActive ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="gate" bindtap="onQuickLocationTap">
           <image class="func-icon" src="/images/map/landmark/gate.png" mode="aspectFit" />
           <text class="func-label">大门</text>
         </view>
-        <view class="func-item" hover-class="func-item-hover" data-id="2" bindtap="onQuickLocationTap">
+        <view class="func-item {{selectedId === 2 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="2" bindtap="onQuickLocationTap">
           <image class="func-icon" src="/images/map/landmark/library.png" mode="aspectFit" />
           <text class="func-label">图书馆</text>
         </view>
-        <view class="func-item" hover-class="func-item-hover" data-id="3" bindtap="onQuickLocationTap">
+        <view class="func-item {{selectedId === 3 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="3" bindtap="onQuickLocationTap">
           <image class="func-icon" src="/images/map/landmark/teaching1.png" mode="aspectFit" />
           <text class="func-label">第一教学楼</text>
         </view>
-        <view class="func-item" hover-class="func-item-hover" data-id="4" bindtap="onQuickLocationTap">
+        <view class="func-item {{selectedId === 4 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="4" bindtap="onQuickLocationTap">
           <image class="func-icon" src="/images/map/landmark/teaching2.png" mode="aspectFit" />
           <text class="func-label">第二教学楼</text>
         </view>
-        <view class="func-item" hover-class="func-item-hover" data-id="6" bindtap="onQuickLocationTap">
+        <view class="func-item {{selectedId === 6 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="6" bindtap="onQuickLocationTap">
           <image class="func-icon" src="/images/map/landmark/stadium.png" mode="aspectFit" />
           <text class="func-label">体育馆</text>
         </view>
       </view>
       <view class="func-row func-row-last">
-        <view class="func-item" hover-class="func-item-hover" data-id="7" bindtap="onQuickLocationTap">
+        <view class="func-item {{selectedId === 7 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="7" bindtap="onQuickLocationTap">
           <image class="func-icon" src="/images/map/landmark/canteen.png" mode="aspectFit" />
           <text class="func-label">学生食堂</text>
         </view>
-        <view class="func-item" hover-class="func-item-hover" data-id="5" bindtap="onQuickLocationTap">
+        <view class="func-item {{selectedId === 5 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="5" bindtap="onQuickLocationTap">
           <image class="func-icon" src="/images/map/landmark/training.png" mode="aspectFit" />
           <text class="func-label">实训楼</text>
         </view>
-        <view class="func-item" hover-class="func-item-hover" data-id="8" bindtap="onQuickLocationTap">
+        <view class="func-item {{selectedId === 8 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="8" bindtap="onQuickLocationTap">
           <image class="func-icon" src="/images/map/landmark/activity.png" mode="aspectFit" />
           <text class="func-label">学生活动中心</text>
         </view>
-        <view class="func-item" hover-class="func-item-hover" data-id="1" bindtap="onQuickLocationTap">
+        <view class="func-item {{selectedId === 1 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="1" bindtap="onQuickLocationTap">
           <image class="func-icon" src="/images/map/landmark/admin.png" mode="aspectFit" />
           <text class="func-label">行政楼</text>
         </view>
@@ -198,6 +222,75 @@
         <text class="nav-label">我的</text>
         <view class="nav-badge">年报</view>
       </view>
+    </view>
+  </view>
+
+  <!-- 搜索面板：van-search 输入 + 结果列表（结果与地图 marker / 底部宫格联动高亮） -->
+  <view class="search-layer" wx:if="{{searchOpen}}">
+    <view class="search-backdrop" catchtap="onCloseSearch" catchtouchmove="noop"></view>
+    <view class="search-panel" catchtap="noop">
+      <view class="search-bar">
+        <van-search
+          class="search-van"
+          value="{{searchKeyword}}"
+          placeholder="搜索地点名 / 官方楼名 / 拼音首字母"
+          shape="round"
+          background="transparent"
+          show-action="{{true}}"
+          action-text="取消"
+          focus="{{searchFocus}}"
+          bind:change="onSearchChange"
+          bind:search="onSearchConfirm"
+          bind:cancel="onCloseSearch"
+          bind:clear="onSearchClear"
+        />
+      </view>
+      <scroll-view class="search-body" scroll-y="{{true}}">
+        <block wx:if="{{searchKeyword}}">
+          <view wx:if="{{searchResults.length === 0}}" class="search-empty">
+            <image class="search-empty-icon" src="/images/map/ui/search.png" mode="aspectFit" />
+            <text class="search-empty-title">没有找到「{{searchKeyword}}」</text>
+            <text class="search-empty-sub">试试官方楼名（如 崇德楼、励行楼）或换一个关键词</text>
+          </view>
+          <view
+            wx:for="{{searchResults}}"
+            wx:key="key"
+            class="search-item {{item.active ? 'search-item-active' : ''}}"
+            hover-class="search-item-hover"
+            data-key="{{item.key}}"
+            bindtap="onSearchResultTap"
+          >
+            <image class="search-item-icon" src="{{item.icon}}" mode="aspectFit" />
+            <view class="search-item-main">
+              <text class="search-item-name">{{item.name}}</text>
+              <text wx:if="{{item.subtitle}}" class="search-item-sub">{{item.subtitle}}</text>
+            </view>
+            <text class="search-item-go">定位</text>
+          </view>
+        </block>
+        <block wx:else>
+          <view class="search-hint-title">试试搜索</view>
+          <view class="search-chips">
+            <view wx:for="{{searchHints}}" wx:key="*this" class="search-chip" hover-class="search-chip-hover" data-keyword="{{item}}" bindtap="onSearchHintTap">{{item}}</view>
+          </view>
+          <view class="search-hint-title">校园地标</view>
+          <view
+            wx:for="{{searchAll}}"
+            wx:key="key"
+            class="search-item {{item.active ? 'search-item-active' : ''}}"
+            hover-class="search-item-hover"
+            data-key="{{item.key}}"
+            bindtap="onSearchResultTap"
+          >
+            <image class="search-item-icon" src="{{item.icon}}" mode="aspectFit" />
+            <view class="search-item-main">
+              <text class="search-item-name">{{item.name}}</text>
+              <text wx:if="{{item.subtitle}}" class="search-item-sub">{{item.subtitle}}</text>
+            </view>
+            <text class="search-item-go">定位</text>
+          </view>
+        </block>
+      </scroll-view>
     </view>
   </view>
 

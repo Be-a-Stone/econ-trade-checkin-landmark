@@ -17,6 +17,10 @@ const LABEL_MARKER_ID_BASE = 40000;
 const LABEL_Z_INDEX = 4;
 // 楼栋注记相对 pin 尖端向下的间距（CSS px）
 const LABEL_GAP = 6;
+// 参考地标（校门 / 运动场 / 水体）高亮 pin：id 从 50000 起，一次只显示一个
+const LANDMARK_MARKER_ID_BASE = 50000;
+const LANDMARK_PIN_ICON = "/images/map/pin/location-lit.png";
+const LANDMARK_PIN_SIZE = 34;
 const METERS_PER_DEGREE_LAT = 111320;
 
 function calloutFor(building, active) {
@@ -54,6 +58,23 @@ function buildMarkers(buildings, selectedId) {
       callout: calloutFor(building, active),
     };
   });
+}
+
+// 参考地标高亮 pin（校门/球场/水体没有常驻 pin，被搜索或宫格选中时才出现一个经贸红水滴）
+function buildLandmarkMarker(spot, active) {
+  if (!spot || !active) return null;
+  return {
+    id: LANDMARK_MARKER_ID_BASE,
+    latitude: spot.latitude,
+    longitude: spot.longitude,
+    title: spot.name,
+    iconPath: LANDMARK_PIN_ICON,
+    width: LANDMARK_PIN_SIZE,
+    height: LANDMARK_PIN_SIZE,
+    anchor: { x: 0.5, y: 1 },
+    zIndex: 52,
+    callout: calloutFor(spot, true),
+  };
 }
 
 // 将 config/mapLabels.js 的注记转换为 <map> markers 配置（纯展示图片，尺寸固定为 CSS px）。
@@ -149,7 +170,9 @@ function buildOverlay(areas, roads, details) {
 
 module.exports = {
   LABEL_MARKER_ID_BASE,
+  LANDMARK_MARKER_ID_BASE,
   buildMarkers,
+  buildLandmarkMarker,
   buildLabelMarkers,
   buildOverlay,
 };

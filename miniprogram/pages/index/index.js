@@ -1,8 +1,17 @@
 // pages/index/index.js —— 校园 2D 地图主页
-const { CAMPUS, BUILDINGS } = require("../../config/campus");
+const { CAMPUS, BUILDINGS, LANDMARKS } = require("../../config/campus");
 const { OVERLAY_AREAS, OVERLAY_ROADS, OVERLAY_DETAILS } = require("../../config/campusGeometry");
 const { MAP_LABELS } = require("../../config/mapLabels");
-const { LABEL_MARKER_ID_BASE, buildMarkers, buildLabelMarkers, buildOverlay } = require("../../utils/map");
+const {
+  LABEL_MARKER_ID_BASE,
+  LANDMARK_MARKER_ID_BASE,
+  buildMarkers,
+  buildLandmarkMarker,
+  buildLabelMarkers,
+  buildOverlay,
+} = require("../../utils/map");
+const feedback = require("../../utils/feedback");
+const { searchPlaces, listPlaces, searchSuggestions, landmarkIcon } = require("../../utils/placeSearch");
 
 // 校园矢量叠加层（高德风色块），在页面加载时由静态配置一次性转换
 const MAP_OVERLAY = buildOverlay(OVERLAY_AREAS, OVERLAY_ROADS, OVERLAY_DETAILS);
@@ -86,6 +95,42 @@ function navActiveFor(nav) {
   };
 }
 
+// 给搜索结果 / 校园地标列表补上 active 标记：与当前选中的楼栋或参考地标联动高亮
+function decoratePlaces(items, selectedId, selectedLandmarkId) {
+  return (items || []).map((item) => ({
+    ...item,
+    active:
+      item.kind === "landmark"
+        ? item.landmarkId === selectedLandmarkId
+        : item.buildingId === selectedId,
+  }));
+}
+
+// van-search 的 change / search 事件 detail 在不同版本里可能是字符串或 { value }
+function searchDetailValue(e) {
+  const raw = e && e.detail;
+  if (typeof raw === "string") return raw;
+  if (raw && typeof raw.value === "string") return raw.value;
+  return "";
+}
+
+// 参考地标信息卡用的数据（附带图标）
+function landmarkCardFor(spot) {
+  return {
+    id: spot.id,
+    name: spot.name,
+    description: spot.description,
+    icon: landmarkIcon(spot.id),
+    latitude: spot.latitude,
+    longitude: spot.longitude,
+  };
+}
+
+// 搜索结果点击时当前展示的是哪份列表（有关键词用搜索结果，否则用“校园地标”全量列表）
+function searchSpool(data) {
+  return data.searchKeyword ? data.searchResults || [] : data.searchAll || [];
+}
+
 function readStoredUser() {
   try {
     const user = wx.getStorageSync(USER_STORAGE_KEY);
@@ -113,6 +158,18 @@ Page({
     scale: CAMPUS.defaultScale,
     selectedId: 0,
     selectedBuilding: null,
+    // 参考地标（校门 / 运动场 / 水体）：选中态 + 高亮红 pin + 信息卡
+    selectedLandmarkId: "",
+    selectedLandmark: null,
+    // 底部宫格“大门”项是否高亮（跟随 selectedLandmarkId === "gate"）
+    gateActive: false,
+    // 地点搜索面板
+    searchOpen: false,
+    searchFocus: false,
+    searchKeyword: "",
+    searchResults: [],
+    searchHints: searchSuggestions(),
+    searchAll: decoratePlaces(listPlaces(), 0, ""),
     customMarkerEnabled: false,
     annotating: false,
     hintText: "",
@@ -246,12 +303,12 @@ Page({
           });
         } else {
           this.setUserLocation(null);
-          wx.showToast({ title: LOCATE_FAIL, icon: "none" });
+          feedback.toast(this, LOCATE_FAIL, "error");
         }
       },
       fail: () => {
         this.setUserLocation(null);
-        wx.showToast({ title: LOCATE_FAIL, icon: "none" });
+        feedback.toast(this, LOCATE_FAIL, "error");
       },
     });
   },
@@ -264,25 +321,41 @@ Page({
     this.clearPressTimer();
   },
 
+  // 当前选中的参考地标在大地图上的高亮红 pin（没有选中时返回空数组）
+  buildSelectedLandmarkMarker(state) {
+    const s = state || this.data;
+    const id = s.selectedLandmarkId;
+    if (!id) return [];
+    const spot = LANDMARKS.find((item) => item.id === id);
+    const marker = buildLandmarkMarker(spot, true);
+    return marker ? [marker] : [];
+  },
+
   // 根据页面状态（可传入合并了本次改动的 state）生成完整 marker 列表
   buildMarkersFor(selectedId, state) {
     const s = state || this.data;
     return [
       ...buildLabelMarkers(MAP_LABELS, BUILDINGS, s.scale),
       ...buildMarkers(BUILDINGS, selectedId),
+      ...this.buildSelectedLandmarkMarker(s),
       ...buildCustomMarkers(s.customPlaces, selectedId),
       ...buildTargetMarkers(s.targets, selectedId),
       ...this.buildUserLocationMarkers(s.showLocation),
     ];
   },
 
-  // 把状态更新与 markers 刷新合并为一次 setData，避免每次交互触发两次 setData
+  // 把状态更新与 markers 刷新合并为一次 setData，避免每次交互触发两次 setData；
+  // 同时刷新搜索结果 / 地标列表的 active 高亮，保证与地图 marker、底部宫格同步
   applyState(patch, selectedId) {
     const next = Object.assign({}, this.data, patch);
+    const landmarkId = next.selectedLandmarkId || "";
     this.setData({
       ...patch,
       selectedId,
+      gateActive: landmarkId === "gate",
       markers: this.buildMarkersFor(selectedId, next),
+      searchAll: decoratePlaces(this.data.searchAll, selectedId, landmarkId),
+      searchResults: decoratePlaces(this.data.searchResults, selectedId, landmarkId),
     });
   },
 
@@ -340,10 +413,14 @@ Page({
     }
   },
 
-  // 点击地图上的标记：目标展示目标卡片，自定义标记展示自定义点卡片，楼栋展示楼栋卡片
+  // 点击地图上的标记：目标展示目标卡片，自定义标记展示自定义点卡片，参考地标高亮 pin 展示地标卡片，楼栋展示楼栋卡片
   onMarkerTap(e) {
     const id = Number(e.detail.markerId);
     if (id === USER_LOCATION_MARKER_ID || id === USER_LOCATION_HALO_MARKER_ID) return;
+    if (id === LANDMARK_MARKER_ID_BASE) {
+      if (this.data.selectedLandmarkId) this.selectLandmark(this.data.selectedLandmarkId);
+      return;
+    }
     if (id >= LABEL_MARKER_ID_BASE) return;
     const target = findTargetById(this.data.targets, id);
     if (target) {
@@ -363,6 +440,8 @@ Page({
     this.applyState(
       {
         selectedBuilding: null,
+        selectedLandmarkId: "",
+        selectedLandmark: null,
         selectedCustomPlace: null,
         selectedTarget: target,
         annotating: false,
@@ -382,11 +461,41 @@ Page({
     this.applyState(
       {
         selectedBuilding: null,
+        selectedLandmarkId: "",
+        selectedLandmark: null,
         selectedTarget: null,
         selectedCustomPlace: place,
       },
       CUSTOM_MARKER_ID,
     );
+  },
+
+  // 选中参考地标（校门 / 运动场 / 水体）：地图居中放大、显示经贸红高亮 pin 与地标信息卡，
+  // 同时收起楼栋/自定义点/目标卡片，并关闭搜索面板（若正从搜索结果进入）
+  selectLandmark(id, options) {
+    const spot = LANDMARKS.find((item) => item.id === id);
+    if (!spot) return;
+    const opts = options || {};
+    this.clearPressTimer();
+    const patch = {
+      selectedLandmarkId: spot.id,
+      selectedLandmark: landmarkCardFor(spot),
+      selectedBuilding: null,
+      selectedCustomPlace: null,
+      selectedTarget: null,
+      targetPicking: false,
+      targetPickingHover: "",
+      pendingTargetPoint: null,
+      hintText: "",
+      hintError: false,
+      annotating: false,
+    };
+    if (opts.focus !== false) {
+      patch.latitude = spot.latitude;
+      patch.longitude = spot.longitude;
+      patch.scale = CAMPUS.focusScale;
+    }
+    this.applyState(patch, 0);
   },
 
   // 点击底部楼栋标签：地图居中并放大到该楼栋
@@ -395,27 +504,11 @@ Page({
     this.selectBuilding(id, true);
   },
 
-  // 底部地标快捷入口：data-id 为 "gate" 时定位到学校大门，为数字楼栋 id 时定位并展示楼栋卡片
+  // 底部地标快捷入口：data-id 为 "gate" 时定位到学校大门（参考地标卡片），为数字楼栋 id 时定位并展示楼栋卡片
   onQuickLocationTap(e) {
     const rawId = e.currentTarget.dataset.id;
     if (rawId === "gate") {
-      this.clearPressTimer();
-      this.applyState(
-        {
-          latitude: CAMPUS.gate.latitude,
-          longitude: CAMPUS.gate.longitude,
-          scale: CAMPUS.focusScale,
-          selectedBuilding: null,
-          selectedCustomPlace: null,
-          selectedTarget: null,
-          targetPicking: false,
-          targetPickingHover: "",
-          pendingTargetPoint: null,
-          hintText: "",
-          hintError: false,
-        },
-        0,
-      );
+      this.selectLandmark("gate");
       return;
     }
     const id = Number(rawId);
@@ -430,8 +523,15 @@ Page({
 
     const patch = {
       selectedBuilding: building,
+      selectedLandmarkId: "",
+      selectedLandmark: null,
       selectedCustomPlace: null,
       selectedTarget: null,
+      // 检索时点选地点：顺手收起搜索面板
+      searchOpen: false,
+      searchFocus: false,
+      searchKeyword: "",
+      searchResults: [],
     };
     if (focus) {
       patch.latitude = building.latitude;
@@ -441,6 +541,83 @@ Page({
     // 定位完全由上面的 latitude/longitude/scale 驱动；
     // MapContext.moveToLocation 不接受坐标参数且只会跳到“当前定位点”，不要调用
     this.applyState(patch, id);
+  },
+
+  // ===== 地点搜索：打开 / 关闭面板、输入联想、点选定位 =====
+  onOpenSearch() {
+    this.clearPressTimer();
+    this.setData({
+      searchOpen: true,
+      searchFocus: true,
+      searchKeyword: "",
+      searchResults: [],
+      searchAll: decoratePlaces(listPlaces(), this.data.selectedId, this.data.selectedLandmarkId),
+    });
+  },
+
+  onCloseSearch() {
+    this.setData({
+      searchOpen: false,
+      searchFocus: false,
+      searchKeyword: "",
+      searchResults: [],
+    });
+  },
+
+  // 输入变化：实时匹配并更新 active 高亮
+  onSearchChange(e) {
+    const keyword = searchDetailValue(e);
+    const results = keyword ? searchPlaces(keyword) : [];
+    this.setData({
+      searchKeyword: keyword,
+      searchResults: decoratePlaces(results, this.data.selectedId, this.data.selectedLandmarkId),
+    });
+  },
+
+  onSearchClear() {
+    this.setData({ searchKeyword: "", searchResults: [] });
+  },
+
+  // 键盘“搜索”键：设为当前关键词；若有结果直接定位到第一条
+  onSearchConfirm(e) {
+    const raw = searchDetailValue(e);
+    const keyword = raw || this.data.searchKeyword;
+    const results = keyword ? searchPlaces(keyword) : [];
+    const decorated = decoratePlaces(results, this.data.selectedId, this.data.selectedLandmarkId);
+    this.setData({ searchKeyword: keyword, searchResults: decorated });
+    if (decorated.length) {
+      this.pickSearchResult(decorated[0]);
+    }
+  },
+
+  // 点推荐词：填入搜索框并展示结果
+  onSearchHintTap(e) {
+    const keyword = String((e.currentTarget.dataset.keyword) || "");
+    const results = keyword ? searchPlaces(keyword) : [];
+    this.setData({
+      searchKeyword: keyword,
+      searchResults: decoratePlaces(results, this.data.selectedId, this.data.selectedLandmarkId),
+    });
+  },
+
+  // 点搜索结果 / 校园地标列表项：关闭搜索面板并定位到对应地点
+  onSearchResultTap(e) {
+    const key = String((e.currentTarget.dataset.key) || "");
+    const pool = searchSpool(this.data);
+    const hit = pool.find((item) => item.key === key);
+    if (hit) this.pickSearchResult(hit);
+  },
+
+  pickSearchResult(item) {
+    if (!item) return;
+    const closeSearch = { searchOpen: false, searchFocus: false, searchKeyword: "", searchResults: [] };
+    if (item.kind === "building") {
+      this.selectBuilding(item.buildingId, true);
+      return;
+    }
+    this.selectLandmark(item.landmarkId, { focus: true });
+    // 从搜索面板进入参考地标：同样收起搜索面板（selectLandmark 的 patch 里不带搜索态，这里补一次）
+    this.setData(closeSearch);
   },
 
   // 手势拖动或缩放结束后：同步缩放值（不再限制可拖动范围，可自由浏览校园周边）
@@ -463,7 +640,13 @@ Page({
 
   onCloseCard() {
     this.applyState(
-      { selectedBuilding: null, selectedCustomPlace: null, selectedTarget: null },
+      {
+        selectedBuilding: null,
+        selectedLandmarkId: "",
+        selectedLandmark: null,
+        selectedCustomPlace: null,
+        selectedTarget: null,
+      },
       0,
     );
   },
@@ -477,6 +660,8 @@ Page({
       hintText: annotating ? ANNOTATE_HINT : "",
       hintError: false,
       selectedBuilding: null,
+      selectedLandmarkId: "",
+      selectedLandmark: null,
     };
     if (annotating) {
       // 与长按选点模式互斥
@@ -511,6 +696,8 @@ Page({
         hintText: PICK_TARGET_HINT,
         hintError: false,
         selectedBuilding: null,
+        selectedLandmarkId: "",
+        selectedLandmark: null,
         selectedCustomPlace: null,
         selectedTarget: null,
       },
@@ -613,7 +800,7 @@ Page({
   },
 
   showTargetToast(title) {
-    wx.showToast({ title, icon: "none" });
+    feedback.toast(this, title, "info");
   },
 
   // 快捷选项面板：在此新建目标
@@ -636,6 +823,8 @@ Page({
         hintText: "",
         hintError: false,
         selectedBuilding: null,
+        selectedLandmarkId: "",
+        selectedLandmark: null,
         selectedCustomPlace: null,
         selectedTarget: target,
       },
@@ -684,6 +873,8 @@ Page({
       {
         customPlaces: [place],
         selectedBuilding: null,
+        selectedLandmarkId: "",
+        selectedLandmark: null,
         selectedTarget: null,
         selectedCustomPlace: place,
         hintText: ANNOTATE_HINT,
@@ -745,7 +936,7 @@ Page({
     wx.navigateTo({
       url: "/pages/explore/explore",
       fail: () => {
-        wx.showToast({ title: "探索页打开失败，请重试", icon: "none" });
+        feedback.toast(this, "探索页打开失败，请重试", "error");
       },
     });
   },
@@ -759,8 +950,14 @@ Page({
         activeNav: "mine",
         navActive: navActiveFor("mine"),
         selectedBuilding: null,
+        selectedLandmarkId: "",
+        selectedLandmark: null,
         selectedCustomPlace: null,
         selectedTarget: null,
+        searchOpen: false,
+        searchFocus: false,
+        searchKeyword: "",
+        searchResults: [],
         targetPicking: false,
         targetPickingHover: "",
         pendingTargetPoint: null,
@@ -788,12 +985,12 @@ Page({
         // 缓存写入失败不影响本次会话内的登录态
       }
       this.setData({ loggedIn: true, nickName: name });
-      wx.showToast({ title: "登录成功", icon: "success" });
+      feedback.toast(this, "登录成功", "success");
     };
     wx.login({
       success: () => finish("微信用户"),
       fail: () => {
-        wx.showToast({ title: "微信登录失败，请重试", icon: "none" });
+        feedback.toast(this, "微信登录失败，请重试", "error");
       },
     });
   },
@@ -806,7 +1003,7 @@ Page({
       // 忽略缓存清理失败
     }
     this.setData({ loggedIn: false, nickName: "" });
-    wx.showToast({ title: "已退出登录", icon: "none" });
+    feedback.toast(this, "已退出登录", "info");
   },
 
   onRecenter() {
@@ -817,6 +1014,8 @@ Page({
         longitude: CAMPUS.center.longitude,
         scale: CAMPUS.defaultScale,
         selectedBuilding: null,
+        selectedLandmarkId: "",
+        selectedLandmark: null,
         selectedCustomPlace: null,
         selectedTarget: null,
         targetPicking: false,
