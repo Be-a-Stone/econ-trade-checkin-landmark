@@ -125,12 +125,90 @@ function toLatLngPoints(ring) {
   return ring.map(([longitude, latitude]) => ({ latitude, longitude }));
 }
 
+// 轮廓轻度平滑（道格拉斯-普克抽稀）：原始轮廓来自 z18 栅格追踪，带 1~3px 的像素台阶；
+// 在 ~1.3 米容差内去掉台阶点，让楼栋/水体边界成为顺滑直线段，不改变整体形状。
+const SMOOTH_TOLERANCE_METERS = 1.3;
+const SMOOTH_MIN_POINTS = 9;
+
+function metersXY(ring, latRef) {
+  const mx = METERS_PER_DEGREE_LAT * Math.cos((latRef * Math.PI) / 180);
+  return ring.map(([lon, lat]) => [lon * mx, lat * METERS_PER_DEGREE_LAT]);
+}
+
+function rdpSimplify(xy, tol) {
+  if (xy.length <= 2) return xy;
+  const a = xy[0];
+  const b = xy[xy.length - 1];
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  let maxD = -1;
+  let idx = 0;
+  for (let i = 1; i < xy.length - 1; i++) {
+    const p = xy[i];
+    let d;
+    if (len2 === 0) {
+      d = Math.hypot(p[0] - a[0], p[1] - a[1]);
+    } else {
+      let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2;
+      t = Math.max(0, Math.min(1, t));
+      d = Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+    }
+    if (d > maxD) {
+      maxD = d;
+      idx = i;
+    }
+  }
+  if (maxD <= tol) return [a, b];
+  const left = rdpSimplify(xy.slice(0, idx + 1), tol);
+  const right = rdpSimplify(xy.slice(idx), tol);
+  return left.slice(0, -1).concat(right);
+}
+
+function smoothRing(ring, tolMeters) {
+  if (!ring || ring.length < SMOOTH_MIN_POINTS) return ring;
+  const closed = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1];
+  const open = closed ? ring.slice(0, -1) : ring;
+  if (open.length < SMOOTH_MIN_POINTS) return ring;
+  const latRef = open[0][1];
+  const xy = metersXY(open, latRef);
+  const n = xy.length;
+  // 以离起点最远的顶点切成两段开放折线分别抽稀，再按原坐标回查保序拼回
+  let far = 0;
+  let farD = -1;
+  for (let i = 1; i < n; i++) {
+    const d = (xy[i][0] - xy[0][0]) * (xy[i][0] - xy[0][0]) + (xy[i][1] - xy[0][1]) * (xy[i][1] - xy[0][1]);
+    if (d > farD) {
+      farD = d;
+      far = i;
+    }
+  }
+  const keptA = rdpSimplify(xy.slice(0, far + 1), tolMeters);
+  const keptB = rdpSimplify(xy.slice(far).concat([xy[0]]), tolMeters);
+  const keptXY = keptA.slice(0, -1).concat(keptB);
+  const keyOf = (p) => p[0].toFixed(5) + "," + p[1].toFixed(5);
+  const indexOf = {};
+  xy.forEach((p, i) => { indexOf[keyOf(p)] = i; });
+  const picked = [];
+  const seen = {};
+  keptXY.forEach((p) => {
+    const i = indexOf[keyOf(p)];
+    if (i === undefined || seen[i]) return;
+    seen[i] = true;
+    picked.push(i);
+  });
+  picked.sort((a, b) => a - b);
+  const out = picked.map((i) => open[i]);
+  if (closed) out.push(out[0]);
+  return out.length >= 3 ? out : ring;
+}
+
 function buildOverlay(areas, roads, details) {
   const polygons = [];
   (areas || []).forEach((area) => {
     (area.rings || []).forEach((ring) => {
       polygons.push({
-        points: toLatLngPoints(ring),
+        points: toLatLngPoints(area.smooth ? smoothRing(ring, SMOOTH_TOLERANCE_METERS) : ring),
         fillColor: area.fillColor,
         strokeColor: area.strokeColor,
         strokeWidth: area.strokeWidth || 1,
