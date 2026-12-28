@@ -125,14 +125,23 @@ function toLatLngPoints(ring) {
   return ring.map(([longitude, latitude]) => ({ latitude, longitude }));
 }
 
-// 轮廓轻度平滑（道格拉斯-普克抽稀）：原始轮廓来自 z18 栅格追踪，带 1~3px 的像素台阶；
-// 在 ~1.3 米容差内去掉台阶点，让楼栋/水体边界成为顺滑直线段，不改变整体形状。
-const SMOOTH_TOLERANCE_METERS = 1.3;
+// 楼栋轮廓规整：原始轮廓来自 z18 栅格追踪，带 1~3px 的像素台阶与小抖动。
+// 先做道格拉斯-普克抽稀去掉台阶点，再把接近水平/垂直的边吸附成严格水平/垂直，
+// 让楼栋边界像高德矢量楼块一样成为平滑利落的直线段（整体形状与原轮廓偏差 <= 容差）。
+const SMOOTH_TOLERANCE_METERS = 1.24; // ≈ 2.4 个 z18 像素
 const SMOOTH_MIN_POINTS = 9;
+const AXIS_SNAP_DEG = 8;
+const AXIS_SNAP_MIN_EDGE_METERS = 1.3; // ≈ 2.5px，更短的碎边不参与判定
+const AXIS_SNAP_MAX_SHIFT_METERS = 3.6; // ≈ 7px，单个顶点最大吸附位移
 
 function metersXY(ring, latRef) {
   const mx = METERS_PER_DEGREE_LAT * Math.cos((latRef * Math.PI) / 180);
   return ring.map(([lon, lat]) => [lon * mx, lat * METERS_PER_DEGREE_LAT]);
+}
+
+function xyToLatLng(xy, latRef) {
+  const mx = METERS_PER_DEGREE_LAT * Math.cos((latRef * Math.PI) / 180);
+  return xy.map(([x, y]) => [x / mx, y / METERS_PER_DEGREE_LAT]);
 }
 
 function rdpSimplify(xy, tol) {
@@ -165,6 +174,88 @@ function rdpSimplify(xy, tol) {
   return left.slice(0, -1).concat(right);
 }
 
+// 轴向吸附：连续若干条接近水平（或接近垂直）的边合并成一条严格水平的边（y 取按边长的加权平均），
+// 单顶点位移不超过 AXIS_SNAP_MAX_SHIFT_METERS，迭代到稳定为止
+function rectifyAxes(xy) {
+  const pts = xy.map((p) => [p[0], p[1]]);
+  const n = pts.length;
+  if (n < 4) return pts;
+  const tanT = Math.tan((AXIS_SNAP_DEG * Math.PI) / 180);
+  for (let iter = 0; iter < 10; iter++) {
+    const hEdge = new Array(n).fill(false);
+    const vEdge = new Array(n).fill(false);
+    for (let i = 0; i < n; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % n];
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      if (Math.hypot(dx, dy) < AXIS_SNAP_MIN_EDGE_METERS) continue;
+      if (Math.abs(dy) <= Math.abs(dx) * tanT) hEdge[i] = true;
+      else if (Math.abs(dx) <= Math.abs(dy) * tanT) vEdge[i] = true;
+    }
+    let changed = false;
+    for (let typ = 0; typ < 2; typ++) {
+      const flags = typ === 0 ? hEdge : vEdge;
+      let hasTrue = false;
+      let hasFalse = false;
+      for (let i = 0; i < n; i++) {
+        if (flags[i]) hasTrue = true;
+        else hasFalse = true;
+      }
+      if (!hasTrue || !hasFalse) continue;
+      const starts = [];
+      for (let i = 0; i < n; i++) {
+        if (flags[i] && !flags[(i - 1 + n) % n]) starts.push(i);
+      }
+      for (let s = 0; s < starts.length; s++) {
+        const runEdges = [];
+        let i = starts[s];
+        while (flags[i % n] && runEdges.length < n) {
+          runEdges.push(i % n);
+          i++;
+        }
+        let wsum = 0;
+        let csum = 0;
+        const vs = {};
+        for (let k = 0; k < runEdges.length; k++) {
+          const ei = runEdges[k];
+          const a = pts[ei];
+          const b = pts[(ei + 1) % n];
+          const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          wsum += L;
+          csum += L * (typ === 0 ? a[1] : a[0]);
+          vs[ei] = true;
+          vs[(ei + 1) % n] = true;
+        }
+        const avg = wsum ? csum / wsum : 0;
+        const keys = Object.keys(vs);
+        for (let k = 0; k < keys.length; k++) {
+          const vi = Number(keys[k]);
+          const cur = typ === 0 ? pts[vi][1] : pts[vi][0];
+          if (Math.abs(cur - avg) <= AXIS_SNAP_MAX_SHIFT_METERS) {
+            if (Math.abs(cur - avg) > 1e-9) changed = true;
+            if (typ === 0) pts[vi][1] = avg;
+            else pts[vi][0] = avg;
+          }
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  // 去掉吸附后重合的顶点
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const prev = out[out.length - 1];
+    if (!prev || Math.abs(prev[0] - p[0]) > 0.05 || Math.abs(prev[1] - p[1]) > 0.05) out.push(p);
+  }
+  while (out.length > 1 && Math.abs(out[0][0] - out[out.length - 1][0]) <= 0.05 && Math.abs(out[0][1] - out[out.length - 1][1]) <= 0.05) {
+    out.pop();
+  }
+  return out.length >= 3 ? out : pts;
+}
+
+// 楼栋环规整：抽稀 → 轴向吸附，返回 [经度, 纬度] 环
 function smoothRing(ring, tolMeters) {
   if (!ring || ring.length < SMOOTH_MIN_POINTS) return ring;
   const closed = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1];
@@ -173,7 +264,7 @@ function smoothRing(ring, tolMeters) {
   const latRef = open[0][1];
   const xy = metersXY(open, latRef);
   const n = xy.length;
-  // 以离起点最远的顶点切成两段开放折线分别抽稀，再按原坐标回查保序拼回
+  // 以离起点最远的顶点切成两段开放折线分别抽稀
   let far = 0;
   let farD = -1;
   for (let i = 1; i < n; i++) {
@@ -185,20 +276,10 @@ function smoothRing(ring, tolMeters) {
   }
   const keptA = rdpSimplify(xy.slice(0, far + 1), tolMeters);
   const keptB = rdpSimplify(xy.slice(far).concat([xy[0]]), tolMeters);
-  const keptXY = keptA.slice(0, -1).concat(keptB);
-  const keyOf = (p) => p[0].toFixed(5) + "," + p[1].toFixed(5);
-  const indexOf = {};
-  xy.forEach((p, i) => { indexOf[keyOf(p)] = i; });
-  const picked = [];
-  const seen = {};
-  keptXY.forEach((p) => {
-    const i = indexOf[keyOf(p)];
-    if (i === undefined || seen[i]) return;
-    seen[i] = true;
-    picked.push(i);
-  });
-  picked.sort((a, b) => a - b);
-  const out = picked.map((i) => open[i]);
+  const simplified = keptA.slice(0, -1).concat(keptB.slice(0, -1));
+  if (simplified.length < 4) return ring;
+  const rectified = rectifyAxes(simplified);
+  const out = xyToLatLng(rectified, latRef);
   if (closed) out.push(out[0]);
   return out.length >= 3 ? out : ring;
 }
