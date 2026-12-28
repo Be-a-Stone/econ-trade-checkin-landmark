@@ -97,8 +97,10 @@ function navActiveFor(nav) {
 
 // 给搜索结果 / 校园地标列表补上 active 标记：与当前选中的楼栋或参考地标联动高亮
 function decoratePlaces(items, selectedId, selectedLandmarkId) {
-  return (items || []).map((item) => ({
+  return (items || []).map((item, index) => ({
     ...item,
+    // 搜索结果逐行轻浮入的错峰延迟（rpx 级毫秒数）：前 4 行 0/30/60/90ms，之后统一 120ms，避免长列表拖慢
+    rowDelay: index < 4 ? index * 30 : 120,
     active:
       item.kind === "landmark"
         ? item.landmarkId === selectedLandmarkId
@@ -165,6 +167,8 @@ Page({
     gateActive: false,
     // 地点搜索面板
     searchOpen: false,
+    // 搜索面板退场过渡：searchOpen 先置 false（逻辑上已关闭），searchClosing 维持节点挂载播放收起动画
+    searchClosing: false,
     searchFocus: false,
     searchKeyword: "",
     searchResults: [],
@@ -185,6 +189,8 @@ Page({
     targetPickingHover: "",
     // 底部导航当前激活项：home | mine；explore 是独立页面 pages/explore/explore，点它直接跳转
     activeNav: "home",
+    // “我的”抽屉退场过渡：activeNav 先回到 home，sheetClosing 维持节点挂载播放收起动画
+    sheetClosing: false,
     // 导航项激活样式类（预先算好，模板里只做取值）
     navActive: { home: "nav-item-active", mine: "" },
     // 微信账号登录态（默认未登录，不影响地图与其他功能使用）
@@ -319,6 +325,11 @@ Page({
 
   onUnload() {
     this.clearPressTimer();
+    // 清掉退场定时器，避免页面卸载后继续 setData
+    if (this.searchCloseTimer) clearTimeout(this.searchCloseTimer);
+    if (this.sheetCloseTimer) clearTimeout(this.sheetCloseTimer);
+    this.searchCloseTimer = null;
+    this.sheetCloseTimer = null;
   },
 
   // 当前选中的参考地标在大地图上的高亮红 pin（没有选中时返回空数组）
@@ -527,12 +538,16 @@ Page({
       selectedLandmark: null,
       selectedCustomPlace: null,
       selectedTarget: null,
-      // 检索时点选地点：顺手收起搜索面板
+      // 检索时点选地点：顺手收起搜索面板（保留退场动画节点）
       searchOpen: false,
       searchFocus: false,
       searchKeyword: "",
       searchResults: [],
     };
+    if (this.data.searchOpen || this.data.searchClosing) {
+      patch.searchClosing = true;
+      this.scheduleSearchClose();
+    }
     if (focus) {
       patch.latitude = building.latitude;
       patch.longitude = building.longitude;
@@ -544,10 +559,24 @@ Page({
   },
 
   // ===== 地点搜索：打开 / 关闭面板、输入联想、点选定位 =====
+  // 面板收起后保留 220ms 的退场动画节点（与 wxss 的 search-panel-out 时长一致）
+  scheduleSearchClose() {
+    if (this.searchCloseTimer) clearTimeout(this.searchCloseTimer);
+    this.searchCloseTimer = setTimeout(() => {
+      this.searchCloseTimer = null;
+      this.setData({ searchClosing: false });
+    }, 220);
+  },
+
   onOpenSearch() {
     this.clearPressTimer();
+    if (this.searchCloseTimer) {
+      clearTimeout(this.searchCloseTimer);
+      this.searchCloseTimer = null;
+    }
     this.setData({
       searchOpen: true,
+      searchClosing: false,
       searchFocus: true,
       searchKeyword: "",
       searchResults: [],
@@ -556,12 +585,15 @@ Page({
   },
 
   onCloseSearch() {
+    const closing = this.data.searchOpen || this.data.searchClosing;
     this.setData({
       searchOpen: false,
       searchFocus: false,
       searchKeyword: "",
       searchResults: [],
+      searchClosing: closing,
     });
+    if (closing) this.scheduleSearchClose();
   },
 
   // 输入变化：实时匹配并更新 active 高亮
@@ -610,7 +642,8 @@ Page({
 
   pickSearchResult(item) {
     if (!item) return;
-    const closeSearch = { searchOpen: false, searchFocus: false, searchKeyword: "", searchResults: [] };
+    const closing = this.data.searchOpen || this.data.searchClosing;
+    const closeSearch = { searchOpen: false, searchFocus: false, searchKeyword: "", searchResults: [], searchClosing: closing };
     if (item.kind === "building") {
       this.selectBuilding(item.buildingId, true);
       return;
@@ -618,6 +651,7 @@ Page({
     this.selectLandmark(item.landmarkId, { focus: true });
     // 从搜索面板进入参考地标：同样收起搜索面板（selectLandmark 的 patch 里不带搜索态，这里补一次）
     this.setData(closeSearch);
+    if (closing) this.scheduleSearchClose();
   },
 
   // 手势拖动或缩放结束后：同步缩放值（不再限制可拖动范围，可自由浏览校园周边）
@@ -941,13 +975,27 @@ Page({
     });
   },
 
+  // 抽屉收起后保留 240ms 的退场动画节点（与 wxss 的 drawer-out 时长一致）
+  scheduleSheetClose() {
+    if (this.sheetCloseTimer) clearTimeout(this.sheetCloseTimer);
+    this.sheetCloseTimer = setTimeout(() => {
+      this.sheetCloseTimer = null;
+      this.setData({ sheetClosing: false });
+    }, 240);
+  },
+
   // 打开“我的”抽屉（探索页点“我的”返回地图页后也会调用这里）
   openMineSheet() {
     this.clearPressTimer();
+    if (this.sheetCloseTimer) {
+      clearTimeout(this.sheetCloseTimer);
+      this.sheetCloseTimer = null;
+    }
     // 打开抽屉时收起可能存在的卡片 / 选点模式，避免层叠遮挡
     this.applyState(
       {
         activeNav: "mine",
+        sheetClosing: false,
         navActive: navActiveFor("mine"),
         selectedBuilding: null,
         selectedLandmarkId: "",
@@ -969,8 +1017,9 @@ Page({
   },
 
   onCloseSheet() {
-    if (this.data.activeNav === "home") return;
-    this.setData({ activeNav: "home", navActive: navActiveFor("home") });
+    if (this.data.activeNav !== "mine" && !this.data.sheetClosing) return;
+    this.setData({ activeNav: "home", navActive: navActiveFor("home"), sheetClosing: true });
+    this.scheduleSheetClose();
   },
 
   // 微信登录：调用 wx.login 获取登录凭证；云开发 / 后端接入前先以本地登录态演示，

@@ -47,7 +47,9 @@ function toast(page, message, type) {
       color: style.color,
       background: style.background,
       duration: 2400,
-      top: 0,
+      top: 12,
+      // 轻提示需盖在 van-popup（探索页上传弹层 z-index 200）与 van-dialog（3000）之上
+      zIndex: 5000,
       safeAreaInsetTop: true,
     });
     notify.show();

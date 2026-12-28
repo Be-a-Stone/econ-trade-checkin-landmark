@@ -25,6 +25,10 @@ page {
   --zj-shadow: 0 6rpx 20rpx rgba(120, 30, 25, 0.16);
   --zj-shadow-card: 0 16rpx 44rpx rgba(120, 30, 25, 0.2);
   --zj-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  /* 动效令牌：UI 进入/按压反馈用强 ease-out（立刻起跑、柔和收尾）；
+     抽屉 / 底部弹层用 iOS 式 ease-drawer（起步快、落位稳，可被再次触摸打断） */
+  --zj-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --zj-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* 底部面板（品牌条 + 两行地标宫格 + 底部导航）估算高度（用于把信息卡、定位胶囊等顶到面板上方）；
      运行时 index.js 会实测面板高度，并把信息卡改为内联 bottom（大字号模式下更准） */
   --home-h: 740rpx;
@@ -54,8 +58,22 @@ page {
   gap: 14rpx;
   padding: 10rpx 24rpx 10rpx 10rpx;
   border-radius: 999rpx;
-  background: rgba(255, 253, 251, 0.96);
-  box-shadow: 0 8rpx 24rpx rgba(120, 30, 25, 0.16), inset 0 0 0 2rpx rgba(217, 37, 31, 0.12);
+  background: rgba(255, 253, 251, 0.9);
+  -webkit-backdrop-filter: blur(24rpx) saturate(1.4);
+  backdrop-filter: blur(24rpx) saturate(1.4);
+  box-shadow: 0 8rpx 24rpx rgba(120, 30, 25, 0.16), inset 0 0 0 2rpx rgba(217, 37, 31, 0.12), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  animation: map-chip-in 0.36s var(--zj-ease-out) backwards;
+}
+
+@keyframes map-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12rpx) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .brand-chip-logo {
@@ -101,8 +119,11 @@ page {
   align-items: center;
   overflow: hidden;
   border-radius: 999rpx;
-  background: rgba(255, 253, 251, 0.97);
-  box-shadow: var(--zj-shadow), inset 0 0 0 2rpx rgba(217, 37, 31, 0.08);
+  background: rgba(255, 253, 251, 0.9);
+  -webkit-backdrop-filter: blur(24rpx) saturate(1.4);
+  backdrop-filter: blur(24rpx) saturate(1.4);
+  box-shadow: var(--zj-shadow), inset 0 0 0 2rpx rgba(217, 37, 31, 0.08), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  animation: map-chip-in 0.4s 0.06s var(--zj-ease-out) backwards;
 }
 
 .nav-btn {
@@ -131,6 +152,11 @@ page {
   width: 46rpx;
   height: 46rpx;
   display: block;
+  transition: transform 0.18s var(--zj-ease-out);
+}
+
+.nav-btn-hover .nav-btn-icon {
+  transform: scale(0.86);
 }
 
 .nav-divider {
@@ -151,19 +177,21 @@ page {
   gap: 14rpx;
   padding: 18rpx 24rpx;
   border-radius: 24rpx;
-  background: rgba(255, 253, 251, 0.97);
-  box-shadow: var(--zj-shadow), inset 0 0 0 2rpx rgba(217, 37, 31, 0.08);
-  animation: hint-in 0.2s var(--zj-ease) both;
+  background: rgba(255, 253, 251, 0.92);
+  -webkit-backdrop-filter: blur(24rpx) saturate(1.4);
+  backdrop-filter: blur(24rpx) saturate(1.4);
+  box-shadow: var(--zj-shadow), inset 0 0 0 2rpx rgba(217, 37, 31, 0.08), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  animation: hint-in 0.24s var(--zj-ease-out) both;
 }
 
 @keyframes hint-in {
   from {
     opacity: 0;
-    transform: translateY(-12rpx);
+    transform: translateY(-12rpx) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -174,6 +202,23 @@ page {
   border-radius: 50%;
   background: var(--zj-red);
   box-shadow: 0 0 0 6rpx rgba(217, 37, 31, 0.14);
+}
+
+/* 长按选点进行中：小红点呼吸扩散，提示“正在等待你在地图上长按” */
+.hint-dot-live {
+  animation: hint-dot-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes hint-dot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(217, 37, 31, 0.34);
+  }
+  70% {
+    box-shadow: 0 0 0 16rpx rgba(217, 37, 31, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 37, 31, 0);
+  }
 }
 
 .hint-text {
@@ -207,8 +252,8 @@ page {
   border-radius: 32rpx;
   background: linear-gradient(180deg, #fffdfb 0%, #ffffff 46%);
   overflow: hidden;
-  box-shadow: var(--zj-shadow-card);
-  animation: card-in 0.22s var(--zj-ease) both;
+  box-shadow: var(--zj-shadow-card), inset 0 2rpx 0 rgba(255, 255, 255, 0.85);
+  animation: card-in 0.26s var(--zj-ease-out) both;
 }
 
 /* 顶部彩条：金黄 → 暖橙 → 经贸红 */
@@ -225,7 +270,7 @@ page {
 @keyframes card-in {
   from {
     opacity: 0;
-    transform: translateY(24rpx) scale(0.98);
+    transform: translateY(20rpx) scale(0.97);
   }
   to {
     opacity: 1;
@@ -257,6 +302,18 @@ page {
   width: 72rpx;
   height: 72rpx;
   display: block;
+  animation: info-avatar-in 0.34s 0.04s var(--zj-ease-out) backwards;
+}
+
+@keyframes info-avatar-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .info-title {
@@ -292,7 +349,7 @@ page {
   height: 44rpx;
   border-radius: 50%;
   background: var(--zj-fill);
-  transition: background-color 0.16s ease-out, transform 0.16s var(--zj-ease);
+  transition: background-color 0.16s ease-out, transform 0.16s var(--zj-ease-out);
 }
 
 .info-close-face::before,
@@ -317,7 +374,21 @@ page {
 
 .info-close-hover .info-close-face {
   background: #eadfe0;
-  transform: scale(0.92);
+  transform: scale(0.88);
+}
+
+/* 按下时叉号略收拢，让关闭反馈更“有手感” */
+.info-close-face::before,
+.info-close-face::after {
+  transition: transform 0.16s var(--zj-ease-out);
+}
+
+.info-close-hover .info-close-face::before {
+  transform: translate(-50%, -50%) rotate(45deg) scale(0.82);
+}
+
+.info-close-hover .info-close-face::after {
+  transform: translate(-50%, -50%) rotate(-45deg) scale(0.82);
 }
 
 .info-desc {
@@ -389,7 +460,7 @@ page {
 .target-sheet-btn,
 .mine-login-btn,
 .mine-logout-btn {
-  transition: opacity 0.15s ease-out, transform 0.15s var(--zj-ease);
+  transition: opacity 0.15s ease-out, transform 0.15s var(--zj-ease-out);
   -webkit-user-select: none;
   user-select: none;
 }
@@ -418,6 +489,19 @@ page {
   background: linear-gradient(180deg, #fffdfb 0%, #fff7f1 100%);
   box-shadow: 0 -10rpx 44rpx rgba(120, 30, 25, 0.12);
   box-sizing: border-box;
+  animation: home-panel-in 0.42s var(--zj-ease-drawer) backwards;
+}
+
+/* 首次进入地图页：底部面板从下轻托上来（只在节点创建时播放一次，不抢占交互） */
+@keyframes home-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(28rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* 面板顶部品牌渐变彩条 */
@@ -511,20 +595,25 @@ page {
   align-items: center;
   border-radius: 24rpx;
   box-sizing: border-box;
-  transition: background-color 0.16s ease-out, transform 0.16s var(--zj-ease);
+  transition: background-color 0.16s ease-out, transform 0.18s var(--zj-ease-out);
   -webkit-user-select: none;
   user-select: none;
 }
 
 .func-item-hover {
   background: var(--zj-press);
-  transform: scale(0.94);
+  transform: scale(0.96);
 }
 
 .func-icon {
   width: 88rpx;
   height: 88rpx;
   display: block;
+  transition: transform 0.18s var(--zj-ease-out);
+}
+
+.func-item-hover .func-icon {
+  transform: scale(0.9);
 }
 
 .func-label {
@@ -537,6 +626,7 @@ page {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+  transition: color 0.16s ease-out;
 }
 
 /* ========== 底部导航（首页 / 探索 / 我的） ========== */
@@ -558,7 +648,7 @@ page {
   gap: 6rpx;
   padding: 6rpx 0;
   border-radius: 20rpx;
-  transition: opacity 0.16s ease-out, transform 0.16s var(--zj-ease);
+  transition: opacity 0.16s ease-out, transform 0.16s var(--zj-ease-out);
   -webkit-user-select: none;
   user-select: none;
 }
@@ -586,6 +676,7 @@ page {
   color: var(--zj-text-3);
   line-height: 1.2;
   white-space: nowrap;
+  transition: color 0.16s ease-out;
 }
 
 .nav-item-active .nav-label {
@@ -593,7 +684,7 @@ page {
   font-weight: 700;
 }
 
-/* 激活项下方的一小段红色指示条 */
+/* 激活项下方的一小段红色指示条：从中心展开（scaleX 0.4 → 1），切换标签页时更顺滑 */
 .nav-item-active::after {
   content: "";
   position: absolute;
@@ -604,6 +695,18 @@ page {
   margin-left: -14rpx;
   border-radius: 999rpx;
   background: linear-gradient(90deg, #ff8a3d 0%, #d9251f 100%);
+  animation: nav-indicator-in 0.24s var(--zj-ease-out) both;
+}
+
+@keyframes nav-indicator-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.4) scaleY(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+  }
 }
 
 .nav-badge {
@@ -632,7 +735,7 @@ page {
   flex-direction: column;
   justify-content: flex-end;
   background: rgba(30, 16, 20, 0.5);
-  animation: mask-in 0.2s ease-out both;
+  animation: mask-in 0.22s ease-out both;
 }
 
 @keyframes mask-in {
@@ -649,13 +752,13 @@ page {
   padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
   border-radius: 40rpx 40rpx 0 0;
   background: #ffffff;
-  box-shadow: 0 -10rpx 40rpx rgba(120, 30, 25, 0.2);
-  animation: sheet-in 0.26s var(--zj-ease) both;
+  box-shadow: 0 -10rpx 40rpx rgba(120, 30, 25, 0.2), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  animation: sheet-in 0.34s var(--zj-ease-drawer) both;
 }
 
 @keyframes sheet-in {
   from {
-    opacity: 0.6;
+    opacity: 0.72;
     transform: translateY(100%);
   }
   to {
@@ -735,7 +838,7 @@ page {
   right: 0;
   bottom: 0;
   background: rgba(30, 16, 20, 0.5);
-  animation: mask-in 0.2s ease-out both;
+  animation: mask-in 0.22s ease-out both;
 }
 
 .drawer {
@@ -747,8 +850,8 @@ page {
   padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
   border-radius: 40rpx 40rpx 0 0;
   background: #ffffff;
-  box-shadow: 0 -10rpx 40rpx rgba(120, 30, 25, 0.2);
-  animation: drawer-in 0.28s var(--zj-ease) both;
+  box-shadow: 0 -10rpx 40rpx rgba(120, 30, 25, 0.2), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  animation: drawer-in 0.36s var(--zj-ease-drawer) both;
 }
 
 @keyframes drawer-in {
@@ -757,6 +860,35 @@ page {
   }
   to {
     transform: translateY(0);
+  }
+}
+
+/* 抽屉退场：沿进场路径反向滑出，比进场更快更轻（退出 240ms < 进场 360ms），
+   并同步淡出遮罩；结束后由 index.js 定时移除节点 */
+.sheet-mask-out {
+  animation: mask-out 0.2s var(--zj-ease-out) both;
+}
+
+.drawer-out {
+  animation: drawer-out 0.24s var(--zj-ease-out) both;
+  pointer-events: none;
+}
+
+@keyframes mask-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes drawer-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
   }
 }
 
@@ -914,9 +1046,9 @@ page {
   padding: 0 14rpx 0 22rpx;
   border-radius: 999rpx;
   background: rgba(255, 253, 251, 0.96);
-  box-shadow: 0 8rpx 24rpx rgba(120, 30, 25, 0.16), inset 0 0 0 2rpx rgba(217, 37, 31, 0.1);
+  box-shadow: 0 8rpx 24rpx rgba(120, 30, 25, 0.16), inset 0 0 0 2rpx rgba(217, 37, 31, 0.1), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
   box-sizing: border-box;
-  transition: background-color 0.16s ease-out, transform 0.16s var(--zj-ease);
+  transition: background-color 0.16s ease-out, transform 0.16s var(--zj-ease-out);
   -webkit-user-select: none;
   user-select: none;
 }
@@ -924,6 +1056,15 @@ page {
 .search-entry-hover {
   background: var(--zj-press);
   transform: scale(0.985);
+}
+
+.search-entry-go {
+  transition: transform 0.18s var(--zj-ease-out), box-shadow 0.18s ease-out;
+}
+
+.search-entry-hover .search-entry-go {
+  transform: scale(0.95);
+  box-shadow: 0 4rpx 10rpx rgba(217, 37, 31, 0.24);
 }
 
 .search-entry-icon {
@@ -989,7 +1130,7 @@ page {
   right: 0;
   bottom: 0;
   background: rgba(30, 16, 20, 0.46);
-  animation: mask-in 0.2s ease-out both;
+  animation: mask-in 0.22s ease-out both;
 }
 
 .search-panel {
@@ -1001,19 +1142,42 @@ page {
   max-height: 78vh;
   border-radius: 0 0 40rpx 40rpx;
   background: linear-gradient(180deg, #fffdfb 0%, #fff7f1 100%);
-  box-shadow: 0 18rpx 48rpx rgba(120, 30, 25, 0.24);
+  box-shadow: 0 18rpx 48rpx rgba(120, 30, 25, 0.24), inset 0 -2rpx 0 rgba(217, 37, 31, 0.06);
   overflow: hidden;
-  animation: search-panel-in 0.24s var(--zj-ease) both;
+  transform-origin: 50% 0;
+  animation: search-panel-in 0.3s var(--zj-ease-drawer) both;
 }
 
 @keyframes search-panel-in {
   from {
     opacity: 0;
-    transform: translateY(-24rpx);
+    transform: translateY(-28rpx) scaleY(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+/* 搜索面板退场：沿原路向上收起并淡出（200ms < 进场 300ms），结束后由 index.js 定时移除节点 */
+.search-backdrop-out {
+  animation: mask-out 0.18s var(--zj-ease-out) both;
+  pointer-events: none;
+}
+
+.search-panel-out {
+  animation: search-panel-out 0.2s var(--zj-ease-out) both;
+  pointer-events: none;
+}
+
+@keyframes search-panel-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-20rpx) scaleY(0.97);
   }
 }
 
@@ -1049,6 +1213,7 @@ page {
   font-weight: 700;
   letter-spacing: 1rpx;
   color: var(--zj-text-3);
+  animation: search-row-in 0.26s var(--zj-ease-out) both;
 }
 
 .search-chips {
@@ -1066,7 +1231,7 @@ page {
   font-size: 24rpx;
   line-height: 1.2;
   box-shadow: inset 0 0 0 2rpx rgba(217, 37, 31, 0.12);
-  transition: background-color 0.16s ease-out, color 0.16s ease-out, transform 0.16s var(--zj-ease);
+  transition: background-color 0.16s ease-out, color 0.16s ease-out, transform 0.16s var(--zj-ease-out);
   -webkit-user-select: none;
   user-select: none;
 }
@@ -1078,13 +1243,27 @@ page {
 }
 
 .search-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 18rpx;
   margin: 0 20rpx;
   padding: 20rpx 20rpx;
   border-radius: 24rpx;
+  animation: search-row-in 0.26s var(--zj-ease-out) both;
   transition: background-color 0.16s ease-out;
+}
+
+/* 结果逐行轻浮入：只动画 transform/opacity，延迟很小（最多 4 档），不阻塞点击 */
+@keyframes search-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(10rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .search-item-hover {
@@ -1093,10 +1272,33 @@ page {
 
 .search-item-active {
   background: var(--zj-red-tint);
+  /* 选中态只做背景/指示条过渡，不重播入场动画 */
+  animation-name: none;
 }
 
 .search-item-active .search-item-name {
   color: var(--zj-red);
+}
+
+/* 选中项左侧的红色指示条：从中间向上下展开，切换选择时更顺滑 */
+.search-item::before {
+  content: "";
+  position: absolute;
+  left: 4rpx;
+  top: 50%;
+  width: 6rpx;
+  height: 32rpx;
+  margin-top: -16rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(180deg, #ff8a3d 0%, #d9251f 100%);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition: opacity 0.18s ease-out, transform 0.2s var(--zj-ease-out);
+}
+
+.search-item-active::before {
+  opacity: 1;
+  transform: scaleY(1);
 }
 
 .search-item-icon {
@@ -1145,6 +1347,14 @@ page {
   font-size: 22rpx;
   font-weight: 600;
   line-height: 1;
+  transition: background-color 0.16s ease-out, color 0.16s ease-out, transform 0.18s var(--zj-ease-out);
+}
+
+.search-item-hover .search-item-go,
+.search-item-active .search-item-go {
+  background: var(--zj-red);
+  color: #ffffff;
+  transform: scale(0.96);
 }
 
 .search-empty {
@@ -1153,6 +1363,7 @@ page {
   align-items: center;
   gap: 12rpx;
   padding: 64rpx 48rpx 72rpx;
+  animation: search-row-in 0.26s var(--zj-ease-out) both;
 }
 
 .search-empty-icon {
@@ -1174,4 +1385,32 @@ page {
   line-height: 1.5;
   color: var(--zj-text-3);
   text-align: center;
+}
+
+/* ========== 降低动态效果：系统开启“减弱动态效果”时只保留颜色/透明度变化 ========== */
+@media (prefers-reduced-motion: reduce) {
+  .brand-chip,
+  .map-nav-pill,
+  .hint-bar,
+  .hint-dot-live,
+  .info-card,
+  .info-avatar,
+  .home-panel,
+  .nav-item-active::after,
+  .target-sheet,
+  .target-sheet-mask,
+  .sheet-mask,
+  .drawer,
+  .sheet-mask-out,
+  .drawer-out,
+  .search-backdrop,
+  .search-panel,
+  .search-backdrop-out,
+  .search-panel-out,
+  .search-item,
+  .search-empty,
+  .search-hint-title {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+  }
 }

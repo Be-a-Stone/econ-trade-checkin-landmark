@@ -68,9 +68,9 @@
     </view>
   </view>
 
-  <!-- 顶部提示条 -->
+  <!-- 顶部提示条：长按选点进行中小红点会呼吸扩散，提示等待用户在地图上长按 -->
   <view wx:if="{{annotating || targetPicking || hintText}}" class="hint-bar {{hintError ? 'hint-bar-error' : ''}}">
-    <view class="hint-dot"></view>
+    <view class="hint-dot {{targetPicking ? 'hint-dot-live' : ''}}"></view>
     <text class="hint-text">{{hintText}}</text>
   </view>
 
@@ -226,9 +226,9 @@
   </view>
 
   <!-- 搜索面板：van-search 输入 + 结果列表（结果与地图 marker / 底部宫格联动高亮） -->
-  <view class="search-layer" wx:if="{{searchOpen}}">
-    <view class="search-backdrop" catchtap="onCloseSearch" catchtouchmove="noop"></view>
-    <view class="search-panel" catchtap="noop">
+  <view class="search-layer" wx:if="{{searchOpen || searchClosing}}">
+    <view class="search-backdrop {{searchClosing ? 'search-backdrop-out' : ''}}" catchtap="onCloseSearch" catchtouchmove="noop"></view>
+    <view class="search-panel {{searchClosing ? 'search-panel-out' : ''}}" catchtap="noop">
       <view class="search-bar">
         <van-search
           class="search-van"
@@ -256,7 +256,9 @@
             wx:for="{{searchResults}}"
             wx:key="key"
             class="search-item {{item.active ? 'search-item-active' : ''}}"
+            style="animation-delay: {{item.rowDelay}}ms;"
             hover-class="search-item-hover"
+            hover-stay-time="80"
             data-key="{{item.key}}"
             bindtap="onSearchResultTap"
           >
@@ -278,7 +280,9 @@
             wx:for="{{searchAll}}"
             wx:key="key"
             class="search-item {{item.active ? 'search-item-active' : ''}}"
+            style="animation-delay: {{item.rowDelay}}ms;"
             hover-class="search-item-hover"
+            hover-stay-time="80"
             data-key="{{item.key}}"
             bindtap="onSearchResultTap"
           >
@@ -295,9 +299,9 @@
   </view>
 
   <!-- 我的抽屉：微信账号登录（未登录也可正常使用全部功能） -->
-  <view class="sheet-layer" wx:if="{{activeNav === 'mine'}}" catchtouchmove="noop">
-    <view class="sheet-mask" catchtap="onCloseSheet"></view>
-    <view class="drawer drawer-mine" catchtap="noop">
+  <view class="sheet-layer" wx:if="{{activeNav === 'mine' || sheetClosing}}" catchtouchmove="noop">
+    <view class="sheet-mask {{sheetClosing ? 'sheet-mask-out' : ''}}" catchtap="onCloseSheet"></view>
+    <view class="drawer drawer-mine {{sheetClosing ? 'drawer-out' : ''}}" catchtap="noop">
       <view class="drawer-handle" hover-class="drawer-handle-hover" catchtap="onCloseSheet"></view>
       <view class="mine-hero">
         <view class="mine-avatar">
