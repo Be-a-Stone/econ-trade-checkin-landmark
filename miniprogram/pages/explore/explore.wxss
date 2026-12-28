@@ -302,3 +302,271 @@
   border-top: 2rpx solid var(--zj-divider);
   box-shadow: 0 -8rpx 24rpx rgba(120, 30, 25, 0.06);
 }
+
+/* ========== 照片卡片：已上传封面的角标 / 继续上传 / 拍照上传按钮 ========== */
+.photo-count-badge {
+  position: absolute;
+  right: 16rpx;
+  top: 16rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
+  background: rgba(36, 26, 43, 0.62);
+  color: #ffffff;
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 悬在已上传照片右下角的“继续上传”小胶囊 */
+.photo-reupload {
+  position: absolute;
+  right: 14rpx;
+  bottom: 14rpx;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 8rpx 18rpx 8rpx 14rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, rgba(255, 98, 64, 0.94) 0%, rgba(217, 37, 31, 0.94) 70%, rgba(184, 30, 25, 0.94) 100%);
+  color: #ffffff;
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: 0 6rpx 14rpx rgba(90, 10, 8, 0.3);
+  transition: transform 0.16s var(--zj-ease), opacity 0.16s ease-out;
+}
+
+.photo-reupload-hover {
+  opacity: 0.86;
+  transform: scale(0.95);
+}
+
+.photo-reupload-icon {
+  width: 24rpx;
+  height: 24rpx;
+  display: block;
+}
+
+.photo-card-status-on {
+  background: #e7f6ee;
+  color: #168b4e;
+}
+
+.photo-upload-btn {
+  margin-top: 6rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #ff6240 0%, #d9251f 70%, #b81e19 100%);
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 8rpx 18rpx rgba(217, 37, 31, 0.26);
+  transition: opacity 0.15s ease-out, transform 0.15s var(--zj-ease);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 已有照片：按钮改为浅底描边，弱化视觉权重 */
+.photo-upload-btn-ghost {
+  background: var(--zj-red-tint);
+  color: var(--zj-red);
+  box-shadow: inset 0 0 0 2rpx rgba(217, 37, 31, 0.16);
+}
+
+.photo-upload-btn-hover {
+  opacity: 0.86;
+  transform: scale(0.97);
+}
+
+.photo-upload-btn-icon {
+  width: 28rpx;
+  height: 28rpx;
+  display: block;
+}
+
+/* ========== 照片上传弹层（van-popup 内的暖白面板 + van-uploader） ========== */
+.upload-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 20rpx 32rpx 40rpx;
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+  border-radius: 40rpx 40rpx 0 0;
+  background: linear-gradient(180deg, #fffdfb 0%, #fff7f1 100%);
+}
+
+.upload-panel-handle {
+  width: 72rpx;
+  height: 8rpx;
+  margin: 0 auto 24rpx;
+  border-radius: 999rpx;
+  background: var(--zj-handle);
+}
+
+.upload-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.upload-panel-tag {
+  flex-shrink: 0;
+  width: 68rpx;
+  height: 68rpx;
+  display: block;
+}
+
+.upload-panel-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.upload-panel-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--zj-text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upload-panel-sub {
+  font-size: 23rpx;
+  line-height: 1.3;
+  color: var(--zj-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upload-panel-close {
+  flex-shrink: 0;
+  width: 72rpx;
+  height: 72rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-panel-close-face {
+  position: relative;
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: var(--zj-fill);
+  transition: background-color 0.16s ease-out, transform 0.16s var(--zj-ease);
+}
+
+.upload-panel-close-face::before,
+.upload-panel-close-face::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20rpx;
+  height: 4rpx;
+  border-radius: 2rpx;
+  background: var(--zj-text-3);
+}
+
+.upload-panel-close-face::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.upload-panel-close-face::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.upload-panel-close-hover .upload-panel-close-face {
+  background: #eadfe0;
+  transform: scale(0.92);
+}
+
+.upload-panel-body {
+  margin-top: 28rpx;
+  min-height: 220rpx;
+  padding: 24rpx 24rpx 12rpx;
+  border-radius: 28rpx;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 2rpx rgba(217, 37, 31, 0.08), 0 8rpx 22rpx rgba(120, 30, 25, 0.08);
+}
+
+/* 覆盖 van-uploader 的灰底/灰字令牌，换成经贸红暖色系（组件 addGlobalClass，变量可穿透） */
+.upload-van {
+  --uploader-upload-background-color: #fff0ec;
+  --uploader-upload-active-color: #fbded6;
+  --uploader-icon-color: #d9251f;
+  --uploader-icon-size: 52rpx;
+  --uploader-text-color: #b81e19;
+  --uploader-text-font-size: 22rpx;
+  --uploader-delete-icon-size: 18px;
+  --uploader-delete-background-color: rgba(184, 30, 25, 0.88);
+}
+
+.upload-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+  padding: 8rpx 40rpx 14rpx;
+}
+
+.upload-empty-icon {
+  width: 112rpx;
+  height: 112rpx;
+  opacity: 0.9;
+}
+
+.upload-empty-text {
+  font-size: 23rpx;
+  line-height: 1.5;
+  color: var(--zj-text-3);
+  text-align: center;
+}
+
+.upload-panel-tip {
+  margin-top: 20rpx;
+  text-align: center;
+  font-size: 21rpx;
+  line-height: 1.5;
+  color: var(--zj-text-3);
+}
+
+.upload-panel-done {
+  margin-top: 22rpx;
+  height: 92rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 46rpx;
+  background: linear-gradient(135deg, #ff6240 0%, #d9251f 60%, #b81e19 100%);
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 10rpx 24rpx rgba(217, 37, 31, 0.32);
+}
+
+/* van-uploader 内部类名微调（圆角缩略图 + 上传框圆角） */
+.upload-van .van-uploader__preview-image {
+  border-radius: 18rpx;
+}
+
+.upload-van .van-uploader__upload {
+  border-radius: 18rpx;
+  box-shadow: inset 0 0 0 2rpx rgba(217, 37, 31, 0.16);
+}
+
+.upload-van .van-uploader__upload-text {
+  margin-top: 8rpx;
+  line-height: 1.3;
+}
