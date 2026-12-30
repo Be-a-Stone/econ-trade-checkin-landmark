@@ -14,7 +14,13 @@ const feedback = require("../../utils/feedback");
 const { searchPlaces, listPlaces, searchSuggestions, landmarkIcon } = require("../../utils/placeSearch");
 const { isFeatureEnabled } = require("../../config/features");
 const { EXPLORE_CATEGORIES, EXPLORE_SPOTS } = require("../../config/explore");
-const { navIndex, createNavState, navGestures } = require("../../utils/navGlass");
+const {
+  navIndex,
+  createNavState,
+  navGestures,
+  compassAngleFromMapRotate,
+  compassDirectionFromMapRotate,
+} = require("../../utils/navGlass");
 const {
   MAX_PHOTO_COUNT,
   MAX_PHOTO_SIZE,
@@ -113,6 +119,17 @@ function viewState(view, extra) {
   );
 }
 
+// 由地图旋转角生成指南针状态：指针反向旋转（地图顺时针转多少，指针逆时针转回北向），并给出当前朝向方位
+function compassStateFor(mapRotate) {
+  const raw = Number(mapRotate);
+  const rotate = Number.isFinite(raw) ? raw : 0;
+  return {
+    compassAngle: compassAngleFromMapRotate(rotate),
+    compassDirection: compassDirectionFromMapRotate(rotate),
+    compassNorthUp: rotate === 0,
+  };
+}
+
 // 给搜索结果 / 校园地标列表补上 active 标记：与当前选中的楼栋或参考地标联动高亮
 function decoratePlaces(items, selectedId, selectedLandmarkId) {
   return (items || []).map((item, index) => ({
@@ -203,6 +220,10 @@ Page({
     selectedTarget: null,
     // 底部导航当前页内视图：home（地图）| explore（探索）；“我的”是左侧独立抽屉入口，不再切换视图
     activeNav: "home",
+    // 液态玻璃指南针（地图左上角）：指针旋转角（CSS deg，由 mapRotate 换算）+ 地图当前朝向方位文案 + 是否回正
+    compassAngle: 0,
+    compassDirection: "北",
+    compassNorthUp: true,
     // “我的”抽屉：mineActive 控制打开态与按钮高亮；sheetClosing 维持退场动画节点
     mineActive: false,
     sheetOpen: false,
@@ -708,18 +729,19 @@ Page({
   },
 
   // 同步手势产生的 rotate/skew 到页面状态（受控属性），归一化后按 0.1° 取整，变化不足阈值不 setData
+  // 3D 下同步 rotate/skew；指南针始终跟随 mapRotate（2D 下 mapRotate 恒为 0 → 指针指北）
   syncViewAngles(detail) {
-    if (!this.data.is3D) return;
     const rawRotate = Number(detail && detail.rotate);
     const rawSkew = Number(detail && detail.skew);
     const patch = {};
     if (Number.isFinite(rawRotate)) {
       const rotate = Math.round((((rawRotate % 360) + 360) % 360) * 10) / 10;
-      if (Math.abs(rotate - this.data.mapRotate) >= VIEW_ANGLE_SYNC_STEP) {
+      if (this.data.is3D && Math.abs(rotate - this.data.mapRotate) >= VIEW_ANGLE_SYNC_STEP) {
         patch.mapRotate = rotate;
+        Object.assign(patch, compassStateFor(rotate));
       }
     }
-    if (Number.isFinite(rawSkew)) {
+    if (this.data.is3D && Number.isFinite(rawSkew)) {
       const clamped = Math.min(VIEW_ANGLE_MAX_SKEW, Math.max(0, rawSkew));
       const skew = Math.round(clamped * 10) / 10;
       if (Math.abs(skew - this.data.mapSkew) >= VIEW_ANGLE_SYNC_STEP) {
@@ -740,6 +762,7 @@ Page({
         is3D,
         mapRotate: 0,
         mapSkew: is3D ? VIEW_3D_DEFAULT_SKEW : 0,
+        ...compassStateFor(0),
         overlayPolygons: is3D ? MAP_OVERLAY_3D.polygons : MAP_OVERLAY.polygons,
       },
       this.data.selectedId,
@@ -749,7 +772,17 @@ Page({
   // 视角回正：仅把旋转与俯仰归零（保持 3D 模式与当前中心点/缩放）
   onResetView() {
     if (!this.data.is3D) return;
-    this.setData({ mapRotate: 0, mapSkew: 0 });
+    this.setData({ mapRotate: 0, mapSkew: 0, ...compassStateFor(0) });
+  },
+
+  // 液态玻璃指南针点击回正：把地图旋转归零（3D 下同时把俯仰归零），保持当前中心点/缩放
+  onResetCompass() {
+    if (!this.data.is3D) {
+      // 2D 下没有可旋转角度，指南针即“北向上”，仅做一次脉冲反馈
+      this.setData(compassStateFor(0));
+      return;
+    }
+    this.setData({ mapRotate: 0, mapSkew: 0, ...compassStateFor(0) });
   },
 
   onCloseCard() {
@@ -1224,6 +1257,7 @@ Page({
         scale: CAMPUS.defaultScale,
         mapRotate: 0,
         mapSkew: 0,
+        ...compassStateFor(0),
         selectedBuilding: null,
         selectedLandmarkId: "",
         selectedLandmark: null,
@@ -1243,4 +1277,5 @@ Page({
   navTapSuppressed: navGestures.navTapSuppressed,
   navPulseSettle: navGestures.navPulseSettle,
   measureNavTrack: navGestures.measureNavTrack,
+  onCompassTap: navGestures.onCompassTap,
 });

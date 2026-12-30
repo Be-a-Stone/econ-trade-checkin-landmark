@@ -59,6 +59,145 @@ page {
   }
 }
 
+/* ========== 左上角液态玻璃指南针：指针指向正北，随地图旋转反向转动；下方标签显示地图当前朝向 ========== */
+.map-compass {
+  position: absolute;
+  left: 24rpx;
+  top: 24rpx;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+  -webkit-user-select: none;
+  user-select: none;
+  animation: map-chip-in 0.36s var(--lg-ease-out) backwards;
+}
+
+/* 圆形白玻璃罗盘（与底部停靠栏玻璃同一材质：高光 + 模糊 + 内阴影） */
+.compass-glass {
+  position: relative;
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background:
+    radial-gradient(120% 110% at 30% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.5) 46%, rgba(255, 255, 255, 0.14) 78%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(244, 245, 246, 0.62) 55%, rgba(255, 255, 255, 0.74) 100%);
+  -webkit-backdrop-filter: blur(28rpx) saturate(1.6);
+  backdrop-filter: blur(28rpx) saturate(1.6);
+  border: 1rpx solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 12rpx 28rpx rgba(20, 22, 26, 0.16),
+    0 2rpx 6rpx rgba(20, 22, 26, 0.08),
+    inset 0 2rpx 2rpx rgba(255, 255, 255, 0.98),
+    inset 0 -4rpx 8rpx rgba(28, 29, 33, 0.06);
+  box-sizing: border-box;
+  transition: transform 0.16s var(--lg-ease-out), background-color 0.16s ease-out;
+}
+
+/* 顶部高光弧：玻璃反射 */
+.compass-glass::before {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 4rpx;
+  height: 42%;
+  border-radius: 999rpx;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+.map-compass-hover .compass-glass {
+  transform: scale(0.93);
+  background-color: var(--lg-press);
+}
+
+/* 刻度环：内圈细环，地图旋转后加深提示“非正北朝上” */
+.compass-ring {
+  position: absolute;
+  left: 10rpx;
+  top: 10rpx;
+  right: 10rpx;
+  bottom: 10rpx;
+  border-radius: 50%;
+  border: 2rpx solid rgba(28, 29, 33, 0.08);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.map-compass-tilted .compass-ring {
+  border-color: rgba(28, 29, 33, 0.2);
+}
+
+/* 指针：由 JS 写入 transform: rotate({{compassAngle}}deg)，始终指向正北（地图旋转时反向转动） */
+.compass-needle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 12rpx;
+  height: 62rpx;
+  margin-left: -6rpx;
+  margin-top: -31rpx;
+  transform-origin: 50% 50%;
+  transition: transform 0.26s var(--lg-ease-out);
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* 北向针尖：深墨渐变，顶部收尖 */
+.compass-needle-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 50%;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(180deg, #17181a 0%, #3a3c41 100%);
+  box-shadow: 0 2rpx 4rpx rgba(20, 22, 26, 0.2);
+}
+
+/* 南向针尾：浅银渐变 */
+.compass-needle-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 50%;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(0deg, #c4c6ca 0%, #8a8d94 100%);
+}
+
+/* 中心轴：白点 + 深墨环 */
+.compass-pivot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16rpx;
+  height: 16rpx;
+  margin-left: -8rpx;
+  margin-top: -8rpx;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 3rpx rgba(28, 29, 33, 0.82), 0 2rpx 4rpx rgba(20, 22, 26, 0.24);
+  pointer-events: none;
+}
+
+/* 朝向标签：小玻璃胶囊，显示地图正上方对应的罗盘方位（北 / 东北 / 东 …） */
+.compass-dir {
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+  font-size: 20rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--lg-text-2);
+  background: rgba(250, 253, 255, 0.88);
+  -webkit-backdrop-filter: blur(20rpx) saturate(1.4);
+  backdrop-filter: blur(20rpx) saturate(1.4);
+  box-shadow: 0 4rpx 12rpx rgba(20, 22, 26, 0.1), inset 0 0 0 2rpx rgba(255, 255, 255, 0.72);
+  white-space: nowrap;
+}
+
 /* ========== 右下角独立圆形悬浮按钮：长按选点 / 定位 / 2D-3D 切换 / 视角回正 ========== */
 .map-ctl-stack {
   position: absolute;
@@ -135,7 +274,7 @@ page {
 /* ========== 顶部提示条 ========== */
 .hint-bar {
   position: absolute;
-  left: 24rpx;
+  left: 144rpx;
   right: 148rpx;
   top: 24rpx;
   z-index: 12;
@@ -2287,6 +2426,7 @@ page {
 @media (prefers-reduced-motion: reduce) {
   .map-ctl-stack,
   .nav-dock,
+  .map-compass,
   .hint-bar,
   .hint-dot-live,
   .info-card,
@@ -2310,8 +2450,9 @@ page {
   }
 }
 
-/* 液态玻璃导航：系统开启“减弱动态效果”时取消透镜过渡与落位动画，仅保留位置切换 */
+/* 液态玻璃导航 / 指南针：系统开启“减弱动态效果”时取消透镜与指针过渡，仅保留位置切换 */
 @media (prefers-reduced-motion: reduce) {
+  .compass-needle,
   .nav-lens,
   .bottom-nav.nav-dragging .nav-lens {
     transition-duration: 0.01ms !important;

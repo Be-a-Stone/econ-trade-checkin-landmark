@@ -55,6 +55,32 @@ function currentWindowWidth() {
   }
 }
 
+// ===== 指南针（液态玻璃罗盘）=====
+// 把地图旋转角（<map> rotate：地图正北与设备 y 轴的夹角）换算为罗盘指针的 CSS 旋转角。
+// 约定：rotate = 0 时地图正北朝上，指针指向 0°（北）；地图顺时针旋转 rotate 时，指针需反向（-rotate）回到北向。
+// 若真机/开发者工具方向相反，只需把 COMPASS_ROTATE_SIGN 改为 1。
+const COMPASS_ROTATE_SIGN = -1;
+
+function compassAngleFromMapRotate(mapRotate) {
+  const raw = Number(mapRotate);
+  const rotate = Number.isFinite(raw) ? raw : 0;
+  const angle = (((rotate * COMPASS_ROTATE_SIGN) % 360) + 360) % 360;
+  return Math.round(angle * 10) / 10;
+}
+
+// 8 个方位的中文名（北/东北/东/东南/南/西南/西/西北）
+const COMPASS_DIRECTIONS = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"];
+
+// 由地图旋转角得到“地图当前朝向”的方位文案：
+// rotate = 0 时地图上方为北；地图旋转后，地图正上方对应的罗盘方位 = -rotate（即指针画布上所指的方向）
+function compassDirectionFromMapRotate(mapRotate) {
+  const raw = Number(mapRotate);
+  const rotate = Number.isFinite(raw) ? raw : 0;
+  const bearing = (((360 - ((((rotate) % 360) + 360) % 360)) % 360) + 360) % 360;
+  const index = Math.round(bearing / 45) % COMPASS_DIRECTIONS.length;
+  return COMPASS_DIRECTIONS[index];
+}
+
 // 页面接入导航所需的最小状态：玻璃透镜索引（0 首页 / 1 探索）+ 拖动中标志
 function createNavState(nav) {
   const index = navIndex(nav);
@@ -152,6 +178,12 @@ const navGestures = {
     }, 360);
   },
 
+  // 指南针点击：切换回正（把地图旋转归零；3D 下同时把俯仰归零）
+  onCompassTap() {
+    if (this.data.activeNav !== "home") return;
+    if (typeof this.onResetCompass === "function") this.onResetCompass();
+  },
+
   // 实测 .nav-track 宽度，供拖动换算单个标签宽度（失败时用屏宽估算兜底）
   measureNavTrack() {
     this.navWindowWidth = currentWindowWidth();
@@ -177,5 +209,9 @@ module.exports = {
   navItemWidthFromTrack,
   currentWindowWidth,
   createNavState,
+  COMPASS_ROTATE_SIGN,
+  COMPASS_DIRECTIONS,
+  compassAngleFromMapRotate,
+  compassDirectionFromMapRotate,
   navGestures,
 };
