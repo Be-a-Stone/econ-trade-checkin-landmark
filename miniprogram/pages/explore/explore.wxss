@@ -356,10 +356,35 @@
   background: linear-gradient(90deg, rgba(2, 112, 245, 0.3), rgba(2, 112, 245, 0));
 }
 
-/* ========== 底部导航（复用首页 .bottom-nav 液态玻璃胶囊，仅覆盖容器位置） ========== */
+/* ========== 底部导航（复用首页 .bottom-nav 液态玻璃胶囊，仅覆盖容器位置与滚动收起） ========== */
 .explore-bottom-nav {
   flex-shrink: 0;
   margin: 0 20rpx calc(16rpx + env(safe-area-inset-bottom));
+}
+
+/* 列表向下滚动时收起为仅图标（与 GlassTabBar 的 collapseOnScroll 一致）：
+   隐藏文字标签，胶囊高度与内边距收紧；向上滚动恢复图文 */
+.explore-bottom-nav.nav-compact {
+  padding-top: 6rpx;
+  padding-bottom: 6rpx;
+}
+
+.nav-compact .nav-label {
+  max-height: 0;
+  height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: translateY(4rpx);
+  margin-top: -4rpx;
+}
+
+.nav-compact .nav-item {
+  padding: 10rpx 0;
+}
+
+.explore-bottom-nav .nav-label {
+  max-height: 32rpx;
+  transition: color 0.16s ease-out, opacity 0.2s ease, transform 0.24s var(--lg-ease-out), max-height 0.24s var(--lg-ease-out), margin-top 0.24s var(--lg-ease-out);
 }
 
 /* ========== 照片卡片：已上传封面的角标 / 继续上传 / 拍照上传按钮 ========== */

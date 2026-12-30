@@ -1,6 +1,7 @@
 // pages/explore/explore.js —— 探索页（高德“探索”同款独立页面）：校园风景照画廊 + 拍照上传（van-uploader）
 const { EXPLORE_CATEGORIES, EXPLORE_SPOTS } = require("../../config/explore");
 const feedback = require("../../utils/feedback");
+const { navIndex, createNavState, navGestures } = require("../../utils/navGlass");
 
 // 已上传照片的本地缓存键：{ [spotId]: [{ url, thumb, name, size }] }。
 // 说明：当前未接入云开发 / 后端，照片只保留在本机临时文件路径里（wx.chooseMedia 返回的 tempFilePath），
@@ -24,6 +25,16 @@ function navActiveFor(nav) {
     home: nav === "home" ? "nav-item-active" : "",
     explore: nav === "explore" ? "nav-item-active" : "",
     mine: nav === "mine" ? "nav-item-active" : "",
+  };
+}
+
+// 底部导航走液态玻璃透镜：激活态改用 navActive（与拖动预览索引联动），拖动切换后触发平滑滑动
+function setNavActive(nav) {
+  return {
+    activeNav: nav,
+    navActive: navActiveFor(nav),
+    navLensIndex: navIndex(nav),
+    navPressedIndex: -1,
   };
 }
 
@@ -98,8 +109,13 @@ Page({
     activeCategory: "all",
     activeCategoryLabel: "全部机位",
     slots: [],
-    // 底部导航激活样式类（本页固定高亮“探索”）
+    // 底部导航激活项（本页高亮“探索”，拖动可切到首页/我的）
+    activeNav: "explore",
     navActive: navActiveFor("explore"),
+    // 液态玻璃导航：透镜索引（0/1/2）、拖动中、按住预亮索引、切换触发计数（驱动透镜滑动动画）
+    ...createNavState("explore"),
+    // 滚动收起：列表向下滚动时导航收起为仅图标，向上滚动恢复
+    navCompact: false,
     // 照片上传弹层（van-popup + van-uploader）
     uploadOpen: false,
     uploadSpotId: 0,
@@ -115,6 +131,23 @@ Page({
   onLoad() {
     this.photoStore = loadStoredPhotos();
     this.setData({ slots: slotsFor(this.data.activeCategory, this.photoStore) });
+  },
+
+  onReady() {
+    this.measureNavTrack();
+  },
+
+  onShow() {
+    this.measureNavTrack();
+  },
+
+  onHide() {
+    this.navTouchCancel();
+  },
+
+  onUnload() {
+    if (this._navSettleTimer) clearTimeout(this._navSettleTimer);
+    this._navSettleTimer = null;
   },
 
   // 取某个机位已上传的照片列表（容错：页面未走 onLoad 时从本地缓存补读）
@@ -217,10 +250,22 @@ Page({
     this.setData({ slots: slotsFor(this.data.activeCategory, store) });
   },
 
-  // 底部导航：首页返回地图页；探索为当前页；我的返回地图页并拉起登录抽屉
+  // 底部导航：液态玻璃胶囊（按住拖动可预览切换；轻点走原有 bindtap）
   onNavTap(e) {
+    if (navGestures.navTapSuppressed.call(this)) return;
     const nav = String((e && e.currentTarget && e.currentTarget.dataset.nav) || "explore");
-    if (nav === "explore") return;
+    this.navCommit(nav);
+  },
+
+  // 手势松手确定的导航目标（由 navGlass 的 navTouchEnd 调用）
+  // 首页返回地图页；探索为当前页；我的返回地图页并拉起登录抽屉
+  navCommit(nav) {
+    if (nav === "explore") {
+      // 已经是当前页：把透镜弹回“探索”
+      this.setData(setNavActive("explore"));
+      this.navPulseSettle();
+      return;
+    }
     const pages = typeof getCurrentPages === "function" ? getCurrentPages() : [];
     const prev = pages.length > 1 ? pages[pages.length - 2] : null;
     const goHome = () => wx.reLaunch({ url: "/pages/index/index" });
@@ -240,4 +285,34 @@ Page({
       });
     }
   },
+
+  // 列表滚动方向判定：向下滚动累计超过阈值 → 导航收起为仅图标；向上滚动 → 恢复图文
+  // （与 GlassTabBar 的 collapseOnScroll 行为一致）
+  onBodyScroll(e) {
+    const top = Number(e && e.detail && e.detail.scrollTop) || 0;
+    const last = typeof this.lastScrollTop === "number" ? this.lastScrollTop : top;
+    const delta = top - last;
+    this.lastScrollTop = top;
+    if (Math.abs(delta) < 6) return;
+    const direction = delta > 0 ? "down" : "up";
+    if (this.lastScrollDir !== direction) {
+      this.lastScrollDir = direction;
+      this.scrollAcc = 0;
+    }
+    this.scrollAcc = (this.scrollAcc || 0) + Math.abs(delta);
+    if (direction === "down" && !this.data.navCompact && this.scrollAcc > 28) {
+      this.setData({ navCompact: true });
+    } else if (direction === "up" && this.data.navCompact && this.scrollAcc > 14) {
+      this.setData({ navCompact: false });
+    }
+  },
+
+  // 液态玻璃导航手势（来自 utils/navGlass：按住预览、拖动切换、松手落位）
+  navTouchStart: navGestures.navTouchStart,
+  navTouchMove: navGestures.navTouchMove,
+  navTouchEnd: navGestures.navTouchEnd,
+  navTouchCancel: navGestures.navTouchCancel,
+  navTapSuppressed: navGestures.navTapSuppressed,
+  navPulseSettle: navGestures.navPulseSettle,
+  measureNavTrack: navGestures.measureNavTrack,
 });

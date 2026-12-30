@@ -179,37 +179,57 @@
       </view>
     </view>
 
-    <view class="bottom-nav">
-      <view
-        class="nav-item {{navActive.home}}"
-        hover-class="nav-item-hover"
-        hover-stay-time="80"
-        data-nav="home"
-        bindtap="onNavTap"
-      >
-        <view class="nav-icon"><image class="nav-img" src="{{activeNav === 'home' ? '/images/map/ui/nav-home-on.png' : '/images/map/ui/nav-home-off.png'}}" mode="aspectFit" /></view>
-        <text class="nav-label">首页</text>
-      </view>
-      <view
-        class="nav-item"
-        hover-class="nav-item-hover"
-        hover-stay-time="80"
-        data-nav="explore"
-        bindtap="onNavTap"
-      >
-        <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-explore-off.png" mode="aspectFit" /></view>
-        <text class="nav-label">探索</text>
-      </view>
-      <view
-        class="nav-item {{navActive.mine}}"
-        hover-class="nav-item-hover"
-        hover-stay-time="80"
-        data-nav="mine"
-        bindtap="onNavTap"
-      >
-        <view class="nav-icon"><image class="nav-img" src="{{activeNav === 'mine' ? '/images/map/ui/nav-mine-on.png' : '/images/map/ui/nav-mine-off.png'}}" mode="aspectFit" /></view>
-        <text class="nav-label">我的</text>
-        <view class="nav-badge">年报</view>
+    <!-- 液态玻璃底部导航：.nav-lens 为浮起的玻璃透镜（JS 通过 --nav-lens-index 控制平移），
+         标签层 z-index 在透镜之上；按住左右拖动可预览并松手切换，轻点走原有 onNavTap -->
+    <view class="bottom-nav {{navDragging ? 'nav-dragging' : ''}} {{navSettling ? 'nav-settling' : ''}}">
+      <view class="nav-track" style="--nav-lens-index: {{navLensIndex}};">
+        <view class="nav-lens" aria-hidden="true"></view>
+        <view
+          class="nav-item {{navActive.home}} {{navLensIndex === 0 ? 'is-active' : ''}} {{navPressedIndex === 0 && !navDragging ? 'is-pressed' : ''}}"
+          hover-class="nav-item-hover"
+          hover-stay-time="80"
+          data-nav="home"
+          data-index="0"
+          bindtouchstart="navTouchStart"
+          bindtouchmove="navTouchMove"
+          bindtouchend="navTouchEnd"
+          bindtouchcancel="navTouchCancel"
+          bindtap="onNavTap"
+        >
+          <view class="nav-icon"><image class="nav-img" src="{{activeNav === 'home' ? '/images/map/ui/nav-home-on.png' : '/images/map/ui/nav-home-off.png'}}" mode="aspectFit" /></view>
+          <text class="nav-label">首页</text>
+        </view>
+        <view
+          class="nav-item {{navLensIndex === 1 ? 'is-active' : ''}}"
+          hover-class="nav-item-hover"
+          hover-stay-time="80"
+          data-nav="explore"
+          data-index="1"
+          bindtouchstart="navTouchStart"
+          bindtouchmove="navTouchMove"
+          bindtouchend="navTouchEnd"
+          bindtouchcancel="navTouchCancel"
+          bindtap="onNavTap"
+        >
+          <view class="nav-icon"><image class="nav-img" src="{{activeNav === 'explore' ? '/images/map/ui/nav-explore-on.png' : '/images/map/ui/nav-explore-off.png'}}" mode="aspectFit" /></view>
+          <text class="nav-label">探索</text>
+        </view>
+        <view
+          class="nav-item {{navActive.mine}} {{navLensIndex === 2 ? 'is-active' : ''}} {{navPressedIndex === 2 && !navDragging ? 'is-pressed' : ''}}"
+          hover-class="nav-item-hover"
+          hover-stay-time="80"
+          data-nav="mine"
+          data-index="2"
+          bindtouchstart="navTouchStart"
+          bindtouchmove="navTouchMove"
+          bindtouchend="navTouchEnd"
+          bindtouchcancel="navTouchCancel"
+          bindtap="onNavTap"
+        >
+          <view class="nav-icon"><image class="nav-img" src="{{activeNav === 'mine' ? '/images/map/ui/nav-mine-on.png' : '/images/map/ui/nav-mine-off.png'}}" mode="aspectFit" /></view>
+          <text class="nav-label">我的</text>
+          <view class="nav-badge">年报</view>
+        </view>
       </view>
     </view>
   </view>

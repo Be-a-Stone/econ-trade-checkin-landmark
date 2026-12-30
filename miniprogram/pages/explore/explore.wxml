@@ -30,7 +30,7 @@
   </view>
 
   <!-- 两列照片卡片流 -->
-  <scroll-view class="explore-body" scroll-y="{{true}}">
+  <scroll-view class="explore-body" scroll-y="{{true}}" bindscroll="onBodyScroll">
     <view class="explore-count">
       <text class="explore-count-title">{{activeCategoryLabel}}</text>
       <text class="explore-count-num">{{slots.length}} 个机位</text>
@@ -80,38 +80,57 @@
     </view>
   </scroll-view>
 
-  <!-- 底部导航：与首页共用组件样式，当前页高亮“探索” -->
-  <view class="bottom-nav explore-bottom-nav">
-    <view
-      class="nav-item"
-      hover-class="nav-item-hover"
-      hover-stay-time="80"
-      data-nav="home"
-      bindtap="onNavTap"
-    >
-      <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-home-off.png" mode="aspectFit" /></view>
-      <text class="nav-label">首页</text>
-    </view>
-    <view
-      class="nav-item {{navActive.explore}}"
-      hover-class="nav-item-hover"
-      hover-stay-time="80"
-      data-nav="explore"
-      bindtap="onNavTap"
-    >
-      <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-explore-on.png" mode="aspectFit" /></view>
-      <text class="nav-label">探索</text>
-    </view>
-    <view
-      class="nav-item"
-      hover-class="nav-item-hover"
-      hover-stay-time="80"
-      data-nav="mine"
-      bindtap="onNavTap"
-    >
-      <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-mine-off.png" mode="aspectFit" /></view>
-      <text class="nav-label">我的</text>
-      <view class="nav-badge">年报</view>
+  <!-- 液态玻璃底部导航：与首页共用 .bottom-nav / .nav-track / .nav-lens / .nav-item 样式，
+       当前页“探索”激活；按住左右拖动可预览切换，列表向下滚动时收起为仅图标 -->
+  <view class="bottom-nav explore-bottom-nav {{navCompact ? 'nav-compact' : ''}} {{navDragging ? 'nav-dragging' : ''}} {{navSettling ? 'nav-settling' : ''}}">
+    <view class="nav-track" style="--nav-lens-index: {{navLensIndex}};">
+      <view class="nav-lens" aria-hidden="true"></view>
+      <view
+        class="nav-item {{navLensIndex === 0 ? 'is-active' : ''}} {{navPressedIndex === 0 && !navDragging ? 'is-pressed' : ''}}"
+        hover-class="nav-item-hover"
+        hover-stay-time="80"
+        data-nav="home"
+        data-index="0"
+        bindtouchstart="navTouchStart"
+        bindtouchmove="navTouchMove"
+        bindtouchend="navTouchEnd"
+        bindtouchcancel="navTouchCancel"
+        bindtap="onNavTap"
+      >
+        <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-home-off.png" mode="aspectFit" /></view>
+        <text class="nav-label">首页</text>
+      </view>
+      <view
+        class="nav-item {{navActive.explore}} {{navLensIndex === 1 ? 'is-active' : ''}} {{navPressedIndex === 1 && !navDragging ? 'is-pressed' : ''}}"
+        hover-class="nav-item-hover"
+        hover-stay-time="80"
+        data-nav="explore"
+        data-index="1"
+        bindtouchstart="navTouchStart"
+        bindtouchmove="navTouchMove"
+        bindtouchend="navTouchEnd"
+        bindtouchcancel="navTouchCancel"
+        bindtap="onNavTap"
+      >
+        <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-explore-on.png" mode="aspectFit" /></view>
+        <text class="nav-label">探索</text>
+      </view>
+      <view
+        class="nav-item {{navLensIndex === 2 ? 'is-active' : ''}} {{navPressedIndex === 2 && !navDragging ? 'is-pressed' : ''}}"
+        hover-class="nav-item-hover"
+        hover-stay-time="80"
+        data-nav="mine"
+        data-index="2"
+        bindtouchstart="navTouchStart"
+        bindtouchmove="navTouchMove"
+        bindtouchend="navTouchEnd"
+        bindtouchcancel="navTouchCancel"
+        bindtap="onNavTap"
+      >
+        <view class="nav-icon"><image class="nav-img" src="/images/map/ui/nav-mine-off.png" mode="aspectFit" /></view>
+        <text class="nav-label">我的</text>
+        <view class="nav-badge">年报</view>
+      </view>
     </view>
   </view>
 

@@ -13,6 +13,7 @@ const {
 const feedback = require("../../utils/feedback");
 const { searchPlaces, listPlaces, searchSuggestions, landmarkIcon } = require("../../utils/placeSearch");
 const { isFeatureEnabled } = require("../../config/features");
+const { navIndex, createNavState, navGestures } = require("../../utils/navGlass");
 const {
   createTarget,
   buildTargetMarkers,
@@ -84,6 +85,19 @@ function navActiveFor(nav) {
     home: nav === "home" ? "nav-item-active" : "",
     mine: nav === "mine" ? "nav-item-active" : "",
   };
+}
+
+// 底部导航走液态玻璃透镜：激活态改用 navActive（与拖动预览索引联动），旧的 nav-item-active 类名保留兼容
+function setNavActive(nav, extra) {
+  return Object.assign(
+    {
+      activeNav: nav,
+      navActive: navActiveFor(nav),
+      navLensIndex: navIndex(nav),
+      navPressedIndex: -1,
+    },
+    extra || {},
+  );
 }
 
 // 给搜索结果 / 校园地标列表补上 active 标记：与当前选中的楼栋或参考地标联动高亮
@@ -180,6 +194,8 @@ Page({
     sheetClosing: false,
     // 导航项激活样式类（预先算好，模板里只做取值）
     navActive: { home: "nav-item-active", mine: "" },
+    // 液态玻璃导航：透镜索引（0/1/2）、拖动中、按住预亮索引、切换触发计数（驱动透镜滑动动画）
+    ...createNavState("home"),
     // 微信账号登录态（默认未登录，不影响地图与其他功能使用）
     loggedIn: false,
     nickName: "",
@@ -205,6 +221,7 @@ Page({
     this.mapCtx = wx.createMapContext(MAP_ID, this);
     this.applyCenterOffset();
     this.measureHomePanel();
+    this.measureNavTrack();
   },
 
   // 实测底部面板（品牌条 + 两行地标宫格 + 底部导航）高度并换算成 rpx：
@@ -321,6 +338,8 @@ Page({
     if (this.sheetCloseTimer) clearTimeout(this.sheetCloseTimer);
     this.searchCloseTimer = null;
     this.sheetCloseTimer = null;
+    if (this._navSettleTimer) clearTimeout(this._navSettleTimer);
+    this._navSettleTimer = null;
   },
 
   // 当前选中的参考地标在大地图上的高亮红 pin（没有选中时返回空数组）
@@ -882,11 +901,19 @@ Page({
     );
   },
 
-  // ===== 底部导航：首页 / 探索（独立页面） / 我的（底部抽屉） =====
+  // ===== 底部导航：液态玻璃胶囊（首页 / 探索（独立页面） / 我的（底部抽屉）） =====
+  // 轻点：原有 bindtap 逻辑保持不变；按住左右拖动：预览并松手切换
   onNavTap(e) {
+    if (navGestures.navTapSuppressed.call(this)) return;
     const nav = String((e && e.currentTarget && e.currentTarget.dataset.nav) || "home");
+    this.navCommit(nav);
+  },
+
+  // 手势松手确定的导航目标（由 navGlass 的 navTouchEnd 调用）
+  navCommit(nav) {
     if (nav === "home") {
-      this.setData({ activeNav: "home", navActive: navActiveFor("home") });
+      this.setData(setNavActive("home"));
+      this.navPulseSettle();
       return;
     }
     if (nav === "explore") {
@@ -900,7 +927,7 @@ Page({
   // 探索：跳转到独立的探索页（高德“探索”同款整页，而不是从底部弹出的抽屉）
   openExplorePage() {
     this.clearPressTimer();
-    this.setData({ activeNav: "home", navActive: navActiveFor("home") });
+    this.setData(setNavActive("home"));
     wx.navigateTo({
       url: "/pages/explore/explore",
       fail: () => {
@@ -928,9 +955,7 @@ Page({
     // 打开抽屉时收起可能存在的卡片 / 选点模式，避免层叠遮挡
     this.applyState(
       {
-        activeNav: "mine",
-        sheetClosing: false,
-        navActive: navActiveFor("mine"),
+        ...setNavActive("mine", { sheetClosing: false }),
         selectedBuilding: null,
         selectedLandmarkId: "",
         selectedLandmark: null,
@@ -949,7 +974,7 @@ Page({
 
   onCloseSheet() {
     if (this.data.activeNav !== "mine" && !this.data.sheetClosing) return;
-    this.setData({ activeNav: "home", navActive: navActiveFor("home"), sheetClosing: true });
+    this.setData(setNavActive("home", { sheetClosing: true }));
     this.scheduleSheetClose();
   },
 
@@ -1006,4 +1031,12 @@ Page({
       0,
     );
   },
+  // 液态玻璃导航手势（来自 utils/navGlass：按住预览、拖动切换、松手落位）
+  navTouchStart: navGestures.navTouchStart,
+  navTouchMove: navGestures.navTouchMove,
+  navTouchEnd: navGestures.navTouchEnd,
+  navTouchCancel: navGestures.navTouchCancel,
+  navTapSuppressed: navGestures.navTapSuppressed,
+  navPulseSettle: navGestures.navPulseSettle,
+  measureNavTrack: navGestures.measureNavTrack,
 });
