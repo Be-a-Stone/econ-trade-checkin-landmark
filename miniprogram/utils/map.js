@@ -22,6 +22,8 @@ const LANDMARK_MARKER_ID_BASE = 50000;
 const LANDMARK_PIN_ICON = "/images/map/pin/location-lit.png";
 const LANDMARK_PIN_SIZE = 34;
 const METERS_PER_DEGREE_LAT = 111320;
+// 轮廓规整结果缓存：2D 与 3D 两套叠加层共用同一批 ring，避免模块加载时对同一轮廓重复抽稀/吸附
+const SMOOTH_CACHE = typeof WeakMap === "function" ? new WeakMap() : null;
 
 function calloutFor(building, active) {
   return {
@@ -258,6 +260,10 @@ function rectifyAxes(xy) {
 // 楼栋环规整：抽稀 → 轴向吸附，返回 [经度, 纬度] 环
 function smoothRing(ring, tolMeters) {
   if (!ring || ring.length < SMOOTH_MIN_POINTS) return ring;
+  if (SMOOTH_CACHE) {
+    const cached = SMOOTH_CACHE.get(ring);
+    if (cached && cached.tol === tolMeters) return cached.out;
+  }
   const closed = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1];
   const open = closed ? ring.slice(0, -1) : ring;
   if (open.length < SMOOTH_MIN_POINTS) return ring;
@@ -281,7 +287,9 @@ function smoothRing(ring, tolMeters) {
   const rectified = rectifyAxes(simplified);
   const out = xyToLatLng(rectified, latRef);
   if (closed) out.push(out[0]);
-  return out.length >= 3 ? out : ring;
+  const result = out.length >= 3 ? out : ring;
+  if (SMOOTH_CACHE) SMOOTH_CACHE.set(ring, { tol: tolMeters, out: result });
+  return result;
 }
 
 function buildOverlay(areas, roads, details) {

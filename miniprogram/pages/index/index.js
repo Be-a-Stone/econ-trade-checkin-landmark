@@ -161,10 +161,8 @@ function readStoredUser() {
 Page({
   data: {
     campus: CAMPUS,
-    buildings: BUILDINGS,
     markers: [],
     overlayPolygons: MAP_OVERLAY.polygons,
-    overlayPolygons3D: MAP_OVERLAY_3D.polygons,
     overlayPolylines: MAP_OVERLAY.polyline,
     // 2D/3D 视角：is3D 为 false 时 rotate/skew 恒为 0，保持默认 2D 体验
     is3D: false,
@@ -316,12 +314,17 @@ Page({
         const latitude = Number(res && res.latitude);
         const longitude = Number(res && res.longitude);
         if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
-          this.setUserLocation({ latitude, longitude });
-          this.setData({
-            latitude,
-            longitude,
-            scale: CAMPUS.focusScale,
-          });
+          // 一次 setData 合并蓝点与地图定位，避免先 updateMarkers 再移动地图的两次渲染
+          this.userLocation = { latitude, longitude };
+          this.applyState(
+            {
+              showLocation: true,
+              latitude,
+              longitude,
+              scale: CAMPUS.focusScale,
+            },
+            this.data.selectedId,
+          );
         } else {
           this.setUserLocation(null);
           feedback.toast(this, LOCATE_FAIL, "error");
@@ -374,8 +377,17 @@ Page({
   // 把状态更新与 markers 刷新合并为一次 setData，避免每次交互触发两次 setData；
   // 同时刷新搜索结果 / 地标列表的 active 高亮，保证与地图 marker、底部宫格同步
   applyState(patch, selectedId) {
-    const next = Object.assign({}, this.data, patch);
-    const landmarkId = next.selectedLandmarkId || "";
+    // 只读取本次 patch 会影响的字段，避免每次交互都浅拷贝整份 this.data
+    const landmarkId =
+      patch.selectedLandmarkId !== undefined ? patch.selectedLandmarkId || "" : this.data.selectedLandmarkId || "";
+    const next = {
+      is3D: patch.is3D !== undefined ? patch.is3D : this.data.is3D,
+      scale: patch.scale !== undefined ? patch.scale : this.data.scale,
+      selectedLandmarkId: landmarkId,
+      showLocation: patch.showLocation !== undefined ? patch.showLocation : this.data.showLocation,
+      customPlaces: patch.customPlaces !== undefined ? patch.customPlaces : this.data.customPlaces,
+      targets: patch.targets !== undefined ? patch.targets : this.data.targets,
+    };
     this.setData({
       ...patch,
       selectedId,
@@ -673,21 +685,31 @@ Page({
   // 手势拖动/缩放/旋转/俯仰结束后：同步缩放值与 3D 视角角度（不再限制可拖动范围，可自由浏览校园周边）
   onRegionChange(e) {
     if (e.type !== "end" || !this.mapCtx) return;
-    this.syncViewAngles(e.detail);
+    const detail = e.detail || {};
+    this.syncViewAngles(detail);
+    // regionchange end 的 detail 已带 scale，优先直接用，避免每次手势结束都多一次 getScale 异步桥接
+    const detailScale = Number(detail.scale);
+    if (Number.isFinite(detailScale)) {
+      this.applyRegionScale(detailScale);
+      return;
+    }
     this.mapCtx.getScale({
       success: (scaleRes) => {
-        const scale = Number(scaleRes && scaleRes.scale);
-        if (!Number.isFinite(scale)) return;
-        const prev = this.data.scale;
-        if (scale === prev) return;
-        this.data.scale = scale;
-        // 2D 下楼栋注记的偏移按屏幕像素换算，缩放变化明显时重建 markers 以保持注记贴在 pin 下方；
-        // 3D 下不渲染注记，无需重建
-        if (!this.data.is3D && Math.abs(scale - prev) >= 0.25) {
-          this.updateMarkers(this.data.selectedId);
-        }
+        this.applyRegionScale(Number(scaleRes && scaleRes.scale));
       },
     });
+  },
+
+  // 手势结束后同步缩放值；2D 下楼栋注记偏移按屏幕像素换算，缩放变化明显时重建 markers 以保持注记贴在 pin 下方
+  applyRegionScale(scale) {
+    if (!Number.isFinite(scale)) return;
+    const prev = this.data.scale;
+    if (scale === prev) return;
+    this.data.scale = scale;
+    // 3D 下不渲染注记，无需重建
+    if (!this.data.is3D && Math.abs(scale - prev) >= 0.25) {
+      this.updateMarkers(this.data.selectedId);
+    }
   },
 
   // 同步手势产生的 rotate/skew 到页面状态（受控属性），归一化后按 0.1° 取整，变化不足阈值不 setData

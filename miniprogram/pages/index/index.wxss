@@ -136,7 +136,7 @@ page {
   position: absolute;
   left: 24rpx;
   right: 148rpx;
-  top: 204rpx;
+  top: 104rpx;
   z-index: 12;
   display: flex;
   align-items: center;
