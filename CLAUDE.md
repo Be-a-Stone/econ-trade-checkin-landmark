@@ -4,23 +4,41 @@
 
 ## 项目概览与结构
 
-- 项目：微信小程序“浙经贸拍照地图”（浙江经贸职业技术学院），当前阶段仅实现原生 `<map>` 组件的 2D 校园地图。
-- 现有功能：楼栋 marker 标注、点击楼栋标签放大定位、+/− 缩放、复位、楼栋信息卡、手势结束后将视口自动限制在 `MAP_BOUNDS` 内。拍照地点推荐、打卡、用户定位、云开发能力均**尚未实现**。
+- 项目：微信小程序“浙经贸拍照地图”（浙江经贸职业技术学院），基于原生 `<map>` 组件实现校园 2D/3D 地图。
+- 现有功能：
+  - 地图主页 `pages/index`：楼栋 pin 与常驻地名注记、高德风矢量叠加层（`campusGeometry.js`）、点击标记/底部宫格/搜索定位放大、楼栋与参考地标信息卡、地点搜索（别名/拼音首字母）、2D/3D 视角切换（`is3D` 控制 `enable-3D`/`enable-overlooking`/`enable-rotate`/`show-compass` 与受控 `rotate`/`skew`，3D 下隐藏注记并过滤平面楼栋轮廓层，另有“回正”按钮与“全部地标”复位）、`wx.getLocation` 用户定位蓝点、长按新建/删除目标点（`longPressTarget` 开关，默认开）、自定义标注（`customMarker` 开关，默认关）、底部导航与“我的”抽屉（微信登录为本地 `wx.login` 演示态）、统一反馈 `feedback.js`。
+  - 探索页 `pages/explore`：分类画廊 + `van-uploader` 选图/拍照上传，照片仅存本地临时路径（`explorePhotosV1` 缓存），**未接入云存储/后端**。
+- 尚未实现：拍照地点推荐数据与算法、打卡签到、云开发（`app.js` 未调用 `wx.cloud.init`，`cloudfunctions/quickstartFunctions` 为模板残留）、真实登录换取 openid、目标点/自定义点/照片的持久化、网络请求。
+- 页面不再限制地图可拖动范围（原 `enforceBounds` 已移除，`MAP_BOUNDS` 仅作校园范围描述常量）。
 
 ```
 miniprogram/
-├── app.js / app.json / app.wxss   # 小程序入口与全局配置（当前未调用 wx.cloud）
-├── config/campus.js               # CAMPUS（中心点、缩放参数）、BUILDINGS（楼栋数据）、MAP_BOUNDS（可浏览边界）
-├── utils/map.js                   # buildMarkers：楼栋数据 -> <map> markers 配置
-├── images/map/                    # 地图标记图标
-└── pages/index/                   # 唯一的页面：2D 地图主页
+├── app.js / app.json / app.wxss   # 入口与全局配置（已声明 scope.userLocation / getLocation；未调用 wx.cloud）
+├── config/
+│   ├── campus.js                  # CAMPUS（中心点、缩放参数）、BUILDINGS（楼栋）、LANDMARKS（参考地标）、MAP_BOUNDS
+│   ├── campusGeometry.js          # 矢量叠加层轮廓；OVERLAY_AREAS 中楼栋层带 layer: "buildings"，3D 下过滤
+│   ├── mapLabels.js               # 常驻地名注记
+│   ├── explore.js                 # 探索页分类与机位占位清单
+│   └── features.js                # FEATURE_FLAGS 功能开关
+├── utils/
+│   ├── map.js                     # buildMarkers / buildLandmarkMarker / buildLabelMarkers / buildOverlay（含轮廓规整）
+│   ├── placeSearch.js             # 本地搜索索引
+│   ├── targets.js                 # 长按目标点
+│   ├── customMarker.js            # 自定义标注点
+│   ├── scaleBar.js                # 米/像素换算
+│   └── feedback.js                # 统一 toast/confirm
+├── components/vant/               # 本地引入的 vant-weapp 组件
+├── images/                        # 品牌、地图 pin、注记、UI 图标
+└── pages/
+    ├── index/                     # 地图主页
+    └── explore/                   # 探索页
 cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环境、未被页面调用
 ```
 
 约定：
 
-- `miniprogram/config/campus.js` 中的楼栋坐标为估算值，上线前需按实际位置校准；新增或修改楼栋时同步确认其落在 `MAP_BOUNDS` 内。
-- 地图可拖动/缩放范围由 `MAP_BOUNDS` 配置，由 `pages/index/index.js` 的 `enforceBounds` 在 `regionchange` 结束时回弹限制；不要移除该限制。
+- `miniprogram/config/campus.js` 中坐标为 GCJ-02（高德 z18 栅格量取 + 校方地图校准），上线前建议现场复核；`BUILDINGS` 保持 `id` 1–8，marker id 分段约定见 `utils/map.js` 注释（楼栋 1–8 / 自定义 10001 / 目标 20000+ / 定位 30001–30002 / 注记 40000+ / 地标高亮 50000）。
+- 2D 默认体验不要改变：`is3D` 为 false 时 `rotate`/`skew` 恒为 0、注记与完整叠加层保持显示；3D 下由 `onRegionChange` 同步 `rotate/skew`，`onRecenter` 需同时归零角度。
 - 后续扩展拍照地点/打卡功能时，优先在 `config/campus.js` 的楼栋数据上扩展字段，保持页面、配置、工具函数分层清晰。
 
 ## Git 分支与协作流程
@@ -44,13 +62,13 @@ cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环�
 ## 私有配置与仓库卫生
 
 - 不得提交已被 `.gitignore` 忽略的内容：`project.private.config.json`、`node_modules/`、`miniprogram_npm/`、日志、编辑器与系统文件（`.idea/`、`.vscode/`、`.DS_Store`、`Thumbs.db` 等）。
-- `project.private.config.json` 仅保留在本地；不要把个人调试配置或无关的个人 AppID 改动误提交。`project.config.json` 中的 `appid` 目前仍是模板默认值，正式开发由各成员在本地配置自己的 AppID（测试号仅用于本地预览）。
+- `project.private.config.json` 仅保留在本地；不要把个人调试配置或无关的个人 AppID 改动误提交。`project.config.json` 中已有项目 AppID，正式开发由各成员在本地配置自己的 AppID（测试号仅用于本地预览）。
 - 不要提交密钥、令牌或云环境敏感信息。
 
 ## 开发与验证要求
 
 - 修改后至少执行 JS 语法检查：对改动的 JS 文件运行 `node --check <file>`；如涉及配置/数据转换，可通过 `node` 做最小加载校验。
-- 必须保留现有功能不被破坏：楼栋标注、点击楼栋放大定位、+/− 缩放、复位按钮、楼栋信息卡、地图边界限制。
+- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、探索页上传。
 - 改动完成后，明确说明涉及的文件与验证结果。
 - 除非用户明确要求，否则不要主动 `git commit` 或 `git push`。
 
@@ -58,5 +76,6 @@ cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环�
 
 - 预览方式见 `README.md`「多人开发协作与效果预览」：微信开发者工具本地编译预览、真机预览/真机调试、上传开发版本后在微信公众平台设为体验版供成员扫码查看。
 - 测试号不支持上传体验版；上传体验版需要正式 AppID，并在微信公众平台配置体验成员。
-- 当前版本未调用定位、网络请求或云开发，因此本地预览无需配置服务器域名；正式上线仍需自有 AppID、小程序备案、合适服务类目、《用户隐私保护指引》等审核条件，并需先校准楼栋坐标。
-- 若后续加入定位、网络请求、云开发或拍照上传，需同步补充合法域名、权限与 `app.json` 相关声明。
+- 当前版本已使用定位（`wx.getLocation`、`app.json` 已声明 `scope.userLocation` 与 `getLocation`）与本地选图（`wx.chooseMedia`），但未调用网络请求或云开发（照片仅本地临时路径），因此本地预览无需配置服务器域名；正式上线仍需自有 AppID、小程序备案、合适服务类目、《用户隐私保护指引》及用户信息/相册相关隐私声明等审核条件，并需现场复核楼栋坐标。
+- 若后续加入网络请求、云开发、云存储或真实登录，需同步补充合法域名、权限、`wx.cloud.init` 与 `app.json` 相关声明。
+- 3D 视角依赖原生 `<map>` 的 `enable-3D`/`enable-overlooking`/`enable-rotate`/`skew`/`rotate`（基础库 ≥ 2.5.0），无需高德 Key 或额外类目；高德仅用于制作静态轮廓/坐标数据。

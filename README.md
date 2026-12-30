@@ -2,20 +2,36 @@
 
 用于发现浙江经贸职业技术学院周边适合拍照地点的小程序。
 
-当前为第一阶段：基于微信小程序原生 `<map>` 组件的 2D 校园地图，支持缩放、楼栋标注、点击楼栋定位与信息展示。后续可在此基础上扩展拍照地点推荐、打卡与云开发能力。
+当前基于微信小程序原生 `<map>` 组件实现校园地图（对照腾讯地图底图，叠加按高德 z18 栅格量取并校色的矢量叠加层），主要能力：
+
+- **地图主页** `pages/index`：楼栋 pin 标注与底栏地标宫格、点击/搜索/宫格定位放大、楼栋/参考地标信息卡、地点搜索（楼栋官方名、别名、拼音首字母）、右下角 `2D/3D` 视角切换（3D 下支持俯仰、旋转、3D 楼块与视角回正）、复位、“我的位置”蓝点定位、长按地图新建/删除目标点、底部“我的”抽屉（微信登录为本地演示态）。
+- **探索页** `pages/explore`：校园风景照分类画廊与机位占位卡，支持 `van-uploader` 选图/拍照上传（仅保存在本机临时文件路径，尚未接入云存储）。
+- **尚未实现**：真实的拍照地点推荐数据与算法、打卡签到、云开发/后端数据同步、真实登录换 openid、目标点/照片的云端持久化。`config/features.js` 中 `customMarker` 自定义标注开关默认关闭。
 
 ## 目录结构
 
 ```
 miniprogram/
-├── app.js / app.json / app.wxss   # 小程序入口与全局配置
+├── app.js / app.json / app.wxss   # 小程序入口与全局配置（已声明定位权限，未调用 wx.cloud）
 ├── config/
-│   └── campus.js                  # 校园中心坐标、缩放参数、楼栋标注数据
+│   ├── campus.js                  # CAMPUS（中心点、缩放参数）、BUILDINGS（楼栋）、LANDMARKS（参考地标）、MAP_BOUNDS（校园范围参考）
+│   ├── campusGeometry.js          # 校园矢量叠加层轮廓（用地/绿地/水系/楼栋/运动场/道路，含 layer 标记）
+│   ├── mapLabels.js               # 常驻地名注记
+│   ├── explore.js                 # 探索页分类与机位占位清单
+│   └── features.js                # 功能开关 FEATURE_FLAGS
 ├── utils/
-│   └── map.js                     # 楼栋数据 -> map markers 转换
-├── images/map/                    # 地图标记图标
-└── pages/index/                   # 2D 地图主页
-cloudfunctions/                    # 预留云函数目录
+│   ├── map.js                     # 楼栋/地标/注记 -> map markers、几何轮廓 -> polygons/polyline
+│   ├── placeSearch.js             # 本地地点搜索索引与拼音首字母匹配
+│   ├── targets.js                 # 长按新建目标点
+│   ├── customMarker.js            # 自定义标注点（开关默认关闭）
+│   ├── scaleBar.js                # 米/像素换算与比例尺
+│   └── feedback.js                # 统一 toast/confirm（vant-notify / van-dialog）
+├── components/vant/               # 本地引入的 vant-weapp 组件
+├── images/                        # 品牌、地图 pin、注记、UI 图标
+└── pages/
+    ├── index/                     # 地图主页（2D/3D 视角、搜索、定位、目标点、我的抽屉）
+    └── explore/                   # 探索页（风景照画廊 + 上传）
+cloudfunctions/                    # 预留云函数目录（quickstartFunctions 为模板残留，未被调用）
 ```
 
 ## 多人开发协作与效果预览
@@ -31,9 +47,11 @@ cd econ-trade-checkin-landmark
 
 1. 打开微信开发者工具，选择“导入项目”，目录选择仓库根目录（包含 `project.config.json` 的目录）。
 2. 填写自己的小程序 AppID；暂时没有 AppID 时可在导入界面选择“测试号”。
-3. 编译后进入 `pages/index/index` 即可看到校园 2D 地图：可双指缩放或使用右侧 +/− 按钮，点击底部楼栋标签可放大定位到具体楼栋。
+3. 编译后进入 `pages/index/index` 即可看到校园 2D 地图：可双指缩放/拖动，点击底部楼栋标签或搜索校内地点可放大定位到具体楼栋并查看信息卡；右下角悬浮胶囊可切换 `3D` 视角（俯仰、旋转、3D 楼块，`回正` 归零视角）、长按选点、定位“我的位置”。底部导航可进入“探索”页查看风景照画廊，或打开“我的”抽屉。
 
-> 楼栋坐标为估算值，上线前请在 `miniprogram/config/campus.js` 中按实际位置校准。
+> 楼栋坐标为按高德 z18 栅格量取并校准的 GCJ-02 坐标，上线前建议现场复核；初次定位需在微信中授权位置权限（`app.json` 已声明 `scope.userLocation` / `getLocation`）。
+>
+> 3D 视角依赖原生 `<map>` 的 `enable-3D` / `enable-overlooking` / `enable-rotate` / `skew` / `rotate` 能力（基础库 ≥ 2.5.0），3D 楼块由腾讯底图提供，实际观感以真机为准。
 
 **不要提交私有配置**：`project.private.config.json`、`node_modules/`、`miniprogram_npm/` 等已在 `.gitignore` 中忽略。开发者工具产生的个人调试设置只保留在本地，提交前请用 `git status` 检查，不要把私有配置或无关文件加入提交。
 
@@ -75,6 +93,6 @@ Issue 模板位于 `.github/ISSUE_TEMPLATE/`。开发者修复并推送 `main` �
 
 ### 4. 测试人员如何查看效果
 
-- **本地编译预览**：在微信开发者工具中编译项目，在模拟器中查看地图页面。
+- **本地编译预览**：在微信开发者工具中编译项目，在模拟器中查看地图页面（3D 视角、定位与上传建议在真机体验；模拟器定位需在开发者工具中设置模拟位置）。
 - **真机预览 / 调试**：在开发者工具点击“预览”生成二维码，用微信扫码在手机上查看；点击“真机调试”可在手机上查看日志并断点调试。
 - **体验版**：需要一个小程序 AppID（测试号不支持上传体验版）。在开发者工具点击“上传”，填写版本号与备注；登录 [微信公众平台](https://mp.weixin.qq.com/) 进入“管理 → 版本管理”，将该开发版本设为体验版，并在“成员管理”中添加体验成员。体验成员使用微信扫描体验版二维码即可查看，无需安装开发者工具。
