@@ -110,39 +110,41 @@ const GREEN_HOLES = [
   [[120.383232,30.317553],[120.383259,30.317558],[120.383302,30.31753],[120.383345,30.31753],[120.383361,30.317516],[120.383361,30.31746],[120.383302,30.317437],[120.383286,30.317479],[120.383222,30.317525]],
 ];
 
-// 面图层：本配置约定 zIndex 数值越小越靠上（开发者工具中 <map> polygons 的实测顺序，与 CSS 相反），
+// 面图层：填充色使用 8 位 hex（#RRGGBBAA）。大面积底色/绿地采用半透明（alpha 0x40~0x59），
+// 让腾讯底图的道路/地名/建筑能透出，避免真机出现"整块贴图覆盖"感；运动场/楼栋/水系用较高不透明度突出。
+// 本配置约定 zIndex 数值越小越靠上（开发者工具中 <map> polygons 的实测顺序，与 CSS 相反），
 // 因此 zIndex 从大到小依次对应 校园底色 → 绿地 → 运动场 → 楼栋 → 水系 → 湖心岛 的压盖顺序。
 // 注意：真机原生地图 SDK 为“数值越大越靠上”，utils/map.js 的 buildOverlay 会在真机上自动反转 zIndex，
 // 这里只需保持“底色最大、上层最小”的约定，不要按真机顺序改这些数值。
 const OVERLAY_AREAS = [
   // 校园用地底色
-  { fillColor: "#dceaf0ff", strokeColor: "#dceaf000", strokeWidth: 0, zIndex: 50, rings: LAND },
+  { fillColor: "#dceaf040", strokeColor: "#dceaf000", strokeWidth: 0, zIndex: 50, rings: LAND },
   // 校园绿地（浅绿，位于用地之上、运动场/楼栋/水系之下）：外环填绿 + 空洞回填用地底色
-  { fillColor: "#cfe8c4ff", strokeColor: "#cfe8c400", strokeWidth: 0, zIndex: 42, rings: GREENS, smooth: true },
-  { fillColor: "#dceaf0ff", strokeColor: "#dceaf000", strokeWidth: 0, zIndex: 41, rings: GREEN_HOLES, smooth: true },
+  { fillColor: "#cfe8c459", strokeColor: "#cfe8c400", strokeWidth: 0, zIndex: 42, rings: GREENS, smooth: true },
+  { fillColor: "#dceaf040", strokeColor: "#dceaf000", strokeWidth: 0, zIndex: 41, rings: GREEN_HOLES, smooth: true },
   // 运动场：球场红底 / 内场
-  { fillColor: "#d9756aff", strokeColor: "#c9615700", strokeWidth: 0, zIndex: 36, rings: COURTS_RED },
-  { fillColor: "#7cc47eff", strokeColor: "#6db67000", strokeWidth: 0, zIndex: 35, rings: COURTS_GREEN },
-  { fillColor: "#5f9e6bff", strokeColor: "#57925f00", strokeWidth: 0, zIndex: 34, rings: COURTS_BASKET },
-  { fillColor: "#8fa3e8ff", strokeColor: "#8296dd00", strokeWidth: 0, zIndex: 34, rings: COURTS_BLUE },
-  { fillColor: "#6fb7adff", strokeColor: "#63a99f00", strokeWidth: 0, zIndex: 34, rings: COURTS_TEAL },
+  { fillColor: "#d9756ab3", strokeColor: "#c9615700", strokeWidth: 0, zIndex: 36, rings: COURTS_RED },
+  { fillColor: "#7cc47eb3", strokeColor: "#6db67000", strokeWidth: 0, zIndex: 35, rings: COURTS_GREEN },
+  { fillColor: "#5f9e6bb3", strokeColor: "#57925f00", strokeWidth: 0, zIndex: 34, rings: COURTS_BASKET },
+  { fillColor: "#8fa3e8b3", strokeColor: "#8296dd00", strokeWidth: 0, zIndex: 34, rings: COURTS_BLUE },
+  { fillColor: "#6fb7adb3", strokeColor: "#63a99f00", strokeWidth: 0, zIndex: 34, rings: COURTS_TEAL },
   // 运动场：田径场（跑道 + 内场）
-  { fillColor: "#d9756aff", strokeColor: "#c9615700", strokeWidth: 0, zIndex: 33, rings: TRACK_OUTER },
-  { fillColor: "#8ec98aff", strokeColor: "#7dbb7a00", strokeWidth: 0, zIndex: 32, rings: TRACK_FIELD },
+  { fillColor: "#d9756ac0", strokeColor: "#c9615700", strokeWidth: 0, zIndex: 33, rings: TRACK_OUTER },
+  { fillColor: "#8ec98ac0", strokeColor: "#7dbb7a00", strokeWidth: 0, zIndex: 32, rings: TRACK_FIELD },
   // 楼栋（同高德：暖米白填充 + 与填充几乎同色的极柔描边，轮廓融入填充不突兀）
   // smooth: true 表示由 utils/map.js 对原始栅格轮廓（带像素台阶）做轻度抽稀平滑，使边界顺滑成直线段
   // layer: "buildings" 标记该层为平面楼栋轮廓，3D 视角下由页面过滤掉（避免与 3D 楼块叠压）
-  { layer: "buildings", fillColor: "#f2f1ebff", strokeColor: "#eae8e000", strokeWidth: 0, zIndex: 20, rings: BUILDINGS, smooth: true },
+  { layer: "buildings", fillColor: "#f2f1ebcc", strokeColor: "#eae8e000", strokeWidth: 0, zIndex: 20, rings: BUILDINGS, smooth: true },
   // 水系（高德蓝 + 细描边）
-  { fillColor: "#add2ffff", strokeColor: "#93c2f700", strokeWidth: 0, zIndex: 10, rings: WATERS },
+  { fillColor: "#add2ff99", strokeColor: "#93c2f700", strokeWidth: 0, zIndex: 10, rings: WATERS },
   // 湖心岛
-  { fillColor: "#dceaf0ff", strokeColor: "#dceaf000", strokeWidth: 0, zIndex: 9, rings: ISLANDS },
+  { fillColor: "#dceaf040", strokeColor: "#dceaf000", strokeWidth: 0, zIndex: 9, rings: ISLANDS },
 ];
 
 // 线图层（同高德：白色路面 + 极细描边，整体比之前细一档）；zIndex 同样越小越在上：主干 > 支路（真机由 buildOverlay 反转）
 const OVERLAY_ROADS = [
-  { color: "#ffffffff", borderColor: "#dbe1e6ff", borderWidth: 1, width: 4, zIndex: 1, lines: ROAD_MAIN },
-  { color: "#ffffffff", borderColor: "#e0e6ebff", borderWidth: 1, width: 3, zIndex: 2, lines: ROAD_SERVICE },
+  { color: "#ffffffb3", borderColor: "#dbe1e680", borderWidth: 1, width: 4, zIndex: 1, lines: ROAD_MAIN },
+  { color: "#ffffff80", borderColor: "#e0e6eb66", borderWidth: 1, width: 3, zIndex: 2, lines: ROAD_SERVICE },
 ];
 
 
