@@ -74,7 +74,7 @@ const USER_LOCATION_DOT_SIZE = 22;
 const USER_LOCATION_HALO_SIZE = 60;
 // 底部面板（两行地标宫格 + 底部导航）高度（rpx，与 index.wxss 的 --home-h 保持一致）。
 // 地图中心点会被偏移到面板上方可见区域的中点，避免“我的位置”蓝点被面板遮挡。
-const HOME_PANEL_HEIGHT_RPX = 740;
+const HOME_PANEL_HEIGHT_RPX = 760;
 
 const USER_STORAGE_KEY = "photoMapUser";
 

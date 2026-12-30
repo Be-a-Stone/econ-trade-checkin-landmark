@@ -356,15 +356,10 @@
   background: linear-gradient(90deg, rgba(217, 37, 31, 0.3), rgba(217, 37, 31, 0));
 }
 
-/* ========== 底部导航（复用首页 .bottom-nav / .nav-item，仅覆盖容器样式） ========== */
+/* ========== 底部导航（复用首页 .bottom-nav 液态玻璃胶囊，仅覆盖容器位置） ========== */
 .explore-bottom-nav {
   flex-shrink: 0;
-  margin-top: 0;
-  padding: 14rpx 0 20rpx;
-  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
-  background: #ffffff;
-  border-top: 2rpx solid var(--zj-divider);
-  box-shadow: 0 -8rpx 24rpx rgba(120, 30, 25, 0.06);
+  margin: 0 20rpx calc(16rpx + env(safe-area-inset-bottom));
 }
 
 /* ========== 照片卡片：已上传封面的角标 / 继续上传 / 拍照上传按钮 ========== */
