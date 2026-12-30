@@ -29,20 +29,10 @@
   <van-notify id="van-notify" />
   <van-dialog id="van-dialog" />
 
-  <!-- 左上品牌徽章：校徽 + 名称，进门第一眼的学校辨识度 -->
-  <view class="brand-chip">
-    <image class="brand-chip-logo" src="/images/brand/emblem.png" mode="aspectFit" />
-    <view class="brand-chip-text">
-      <text class="brand-chip-title">浙经贸拍照地图</text>
-      <text class="brand-chip-sub">ZJIET · CAMPUS MAP</text>
-    </view>
-  </view>
-
-  <!-- 顶部搜索入口：点开搜索面板，按名称/官方楼名/拼音查找校内地点并定位 -->
+  <!-- 左上角小胶囊搜索入口：点击后展开全宽搜索面板，按名称/官方楼名/拼音查找校内地点并定位 -->
   <view class="search-entry" hover-class="search-entry-hover" hover-stay-time="80" bindtap="onOpenSearch">
     <image class="search-entry-icon" src="/images/map/ui/search.png" mode="aspectFit" />
-    <text class="search-entry-text">搜索校内地点：图书馆 / 食堂 / 崇德楼…</text>
-    <text class="search-entry-go">搜索</text>
+    <text class="search-entry-text">搜索校内地点</text>
   </view>
 
   <!-- 长按选点模式下的透明触控层：仅 targetPicking 为真时渲染，不拦截时地图交互保持不变 -->

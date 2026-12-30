@@ -47,24 +47,6 @@ page {
   height: 100%;
 }
 
-/* ========== 左上品牌徽章：校徽 + 校名（地图上的第一眼辨识度） ========== */
-.brand-chip {
-  position: absolute;
-  left: 24rpx;
-  top: 24rpx;
-  z-index: 12;
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
-  padding: 10rpx 24rpx 10rpx 10rpx;
-  border-radius: 999rpx;
-  background: rgba(255, 253, 251, 0.9);
-  -webkit-backdrop-filter: blur(24rpx) saturate(1.4);
-  backdrop-filter: blur(24rpx) saturate(1.4);
-  box-shadow: 0 8rpx 24rpx rgba(120, 30, 25, 0.16), inset 0 0 0 2rpx rgba(217, 37, 31, 0.12), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
-  animation: map-chip-in 0.36s var(--zj-ease-out) backwards;
-}
-
 @keyframes map-chip-in {
   from {
     opacity: 0;
@@ -74,36 +56,6 @@ page {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-.brand-chip-logo {
-  flex-shrink: 0;
-  width: 56rpx;
-  height: 56rpx;
-  border-radius: 50%;
-  background: #ffffff;
-}
-
-.brand-chip-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2rpx;
-}
-
-.brand-chip-title {
-  font-size: 26rpx;
-  line-height: 1.25;
-  font-weight: 700;
-  letter-spacing: 1rpx;
-  color: var(--zj-text-1);
-}
-
-.brand-chip-sub {
-  font-size: 16rpx;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: 2rpx;
-  color: var(--zj-red);
 }
 
 /* ========== 右下角独立圆形悬浮按钮：长按选点 / 定位 / 2D-3D 切换 / 视角回正 ========== */
@@ -1046,72 +998,48 @@ page {
   color: var(--zj-text-3);
 }
 
-/* ========== 顶部搜索入口：品牌徽章下方的白色胶囊 ========== */
+/* ========== 左上角小胶囊搜索入口：点击后展开全宽搜索面板（.search-layer） ========== */
 .search-entry {
   position: absolute;
   left: 24rpx;
-  right: 24rpx;
-  top: 116rpx;
+  top: 24rpx;
   z-index: 12;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 14rpx;
-  height: 76rpx;
-  padding: 0 14rpx 0 22rpx;
+  gap: 10rpx;
+  height: 64rpx;
+  padding: 0 26rpx 0 20rpx;
   border-radius: 999rpx;
-  background: rgba(255, 253, 251, 0.96);
-  box-shadow: 0 8rpx 24rpx rgba(120, 30, 25, 0.16), inset 0 0 0 2rpx rgba(217, 37, 31, 0.1), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  background: rgba(255, 253, 251, 0.9);
+  -webkit-backdrop-filter: blur(24rpx) saturate(1.4);
+  backdrop-filter: blur(24rpx) saturate(1.4);
+  box-shadow: var(--zj-shadow), inset 0 0 0 2rpx rgba(217, 37, 31, 0.1), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
   box-sizing: border-box;
+  transform-origin: 0 50%;
   transition: background-color 0.16s ease-out, transform 0.16s var(--zj-ease-out);
+  animation: map-chip-in 0.36s var(--zj-ease-out) backwards;
   -webkit-user-select: none;
   user-select: none;
 }
 
 .search-entry-hover {
   background: var(--zj-press);
-  transform: scale(0.985);
-}
-
-.search-entry-go {
-  transition: transform 0.18s var(--zj-ease-out), box-shadow 0.18s ease-out;
-}
-
-.search-entry-hover .search-entry-go {
-  transform: scale(0.95);
-  box-shadow: 0 4rpx 10rpx rgba(217, 37, 31, 0.24);
+  transform: scale(0.96);
 }
 
 .search-entry-icon {
   flex-shrink: 0;
-  width: 34rpx;
-  height: 34rpx;
+  width: 32rpx;
+  height: 32rpx;
   display: block;
 }
 
 .search-entry-text {
-  flex: 1;
-  min-width: 0;
   font-size: 24rpx;
   line-height: 1.3;
-  color: var(--zj-text-3);
+  font-weight: 500;
+  color: var(--zj-text-2);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.search-entry-go {
-  flex-shrink: 0;
-  height: 52rpx;
-  padding: 0 26rpx;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999rpx;
-  background: linear-gradient(135deg, #ff6240 0%, #d9251f 70%, #b81e19 100%);
-  color: #ffffff;
-  font-size: 23rpx;
-  font-weight: 600;
-  line-height: 1;
-  box-shadow: 0 6rpx 14rpx rgba(217, 37, 31, 0.28);
 }
 
 /* 底部宫格选中联动：与地图 marker / 搜索结果高亮一致 */
@@ -1403,8 +1331,8 @@ page {
 
 /* ========== 降低动态效果：系统开启“减弱动态效果”时只保留颜色/透明度变化 ========== */
 @media (prefers-reduced-motion: reduce) {
-  .brand-chip,
   .map-ctl-stack,
+  .search-entry,
   .hint-bar,
   .hint-dot-live,
   .info-card,
