@@ -13,8 +13,14 @@ const {
 const feedback = require("../../utils/feedback");
 const { searchPlaces, listPlaces, searchSuggestions, landmarkIcon } = require("../../utils/placeSearch");
 
-// 校园矢量叠加层（高德风色块），在页面加载时由静态配置一次性转换
+// 校园矢量叠加层（高德风色块），在页面加载时由静态配置一次性转换。
+// 3D 视角下底图自带 3D 楼块，过滤掉平面楼栋轮廓（layer: "buildings"）避免两层叠压。
 const MAP_OVERLAY = buildOverlay(OVERLAY_AREAS, OVERLAY_ROADS, OVERLAY_DETAILS);
+const MAP_OVERLAY_3D = buildOverlay(
+  OVERLAY_AREAS.filter((area) => area.layer !== "buildings"),
+  OVERLAY_ROADS,
+  OVERLAY_DETAILS,
+);
 
 // 自定义标注依赖成员 A 的公共模块（config/features.js、utils/customMarker.js）。
 // 在 A 的分支合入 dev 之前，页面降级为功能关闭状态，现有楼栋地图行为保持不变。
@@ -66,6 +72,10 @@ try {
 }
 
 const MAP_ID = "campusMap";
+// 3D 视角：进入 3D 时的默认俯仰角（<map> skew 取值 0~40）与手势同步时的角度精度
+const VIEW_3D_DEFAULT_SKEW = 30;
+const VIEW_ANGLE_MAX_SKEW = 40;
+const VIEW_ANGLE_SYNC_STEP = 0.5;
 // 判定视口是否越界时允许的坐标误差（约 0.1 米）
 const BOUNDS_EPSILON = 0.000001;
 const ANNOTATE_HINT = "点击地图选择标注位置";
@@ -154,7 +164,12 @@ Page({
     buildings: BUILDINGS,
     markers: [],
     overlayPolygons: MAP_OVERLAY.polygons,
+    overlayPolygons3D: MAP_OVERLAY_3D.polygons,
     overlayPolylines: MAP_OVERLAY.polyline,
+    // 2D/3D 视角：is3D 为 false 时 rotate/skew 恒为 0，保持默认 2D 体验
+    is3D: false,
+    mapRotate: 0,
+    mapSkew: 0,
     latitude: CAMPUS.center.latitude,
     longitude: CAMPUS.center.longitude,
     scale: CAMPUS.defaultScale,
@@ -346,7 +361,8 @@ Page({
   buildMarkersFor(selectedId, state) {
     const s = state || this.data;
     return [
-      ...buildLabelMarkers(MAP_LABELS, BUILDINGS, s.scale),
+      // 3D 下俯仰/旋转会让屏幕像素偏移换算出的注记偏离 pin，先隐藏注记由 3D 楼块本身表达
+      ...(s.is3D ? [] : buildLabelMarkers(MAP_LABELS, BUILDINGS, s.scale)),
       ...buildMarkers(BUILDINGS, selectedId),
       ...this.buildSelectedLandmarkMarker(s),
       ...buildCustomMarkers(s.customPlaces, selectedId),
@@ -654,9 +670,10 @@ Page({
     if (closing) this.scheduleSearchClose();
   },
 
-  // 手势拖动或缩放结束后：同步缩放值（不再限制可拖动范围，可自由浏览校园周边）
+  // 手势拖动/缩放/旋转/俯仰结束后：同步缩放值与 3D 视角角度（不再限制可拖动范围，可自由浏览校园周边）
   onRegionChange(e) {
     if (e.type !== "end" || !this.mapCtx) return;
+    this.syncViewAngles(e.detail);
     this.mapCtx.getScale({
       success: (scaleRes) => {
         const scale = Number(scaleRes && scaleRes.scale);
@@ -664,12 +681,58 @@ Page({
         const prev = this.data.scale;
         if (scale === prev) return;
         this.data.scale = scale;
-        // 楼栋注记的偏移按屏幕像素换算，缩放变化明显时重建 markers 以保持注记贴在 pin 下方
-        if (Math.abs(scale - prev) >= 0.25) {
+        // 2D 下楼栋注记的偏移按屏幕像素换算，缩放变化明显时重建 markers 以保持注记贴在 pin 下方；
+        // 3D 下不渲染注记，无需重建
+        if (!this.data.is3D && Math.abs(scale - prev) >= 0.25) {
           this.updateMarkers(this.data.selectedId);
         }
       },
     });
+  },
+
+  // 同步手势产生的 rotate/skew 到页面状态（受控属性），归一化后按 0.1° 取整，变化不足阈值不 setData
+  syncViewAngles(detail) {
+    if (!this.data.is3D) return;
+    const rawRotate = Number(detail && detail.rotate);
+    const rawSkew = Number(detail && detail.skew);
+    const patch = {};
+    if (Number.isFinite(rawRotate)) {
+      const rotate = Math.round((((rawRotate % 360) + 360) % 360) * 10) / 10;
+      if (Math.abs(rotate - this.data.mapRotate) >= VIEW_ANGLE_SYNC_STEP) {
+        patch.mapRotate = rotate;
+      }
+    }
+    if (Number.isFinite(rawSkew)) {
+      const clamped = Math.min(VIEW_ANGLE_MAX_SKEW, Math.max(0, rawSkew));
+      const skew = Math.round(clamped * 10) / 10;
+      if (Math.abs(skew - this.data.mapSkew) >= VIEW_ANGLE_SYNC_STEP) {
+        patch.mapSkew = skew;
+      }
+    }
+    if (Object.keys(patch).length) {
+      this.setData(patch);
+    }
+  },
+
+  // 右下胶囊 2D/3D 切换：3D 开启俯仰、旋转与 3D 楼块，切回 2D 时角度归零
+  onToggle3D() {
+    this.clearPressTimer();
+    const is3D = !this.data.is3D;
+    this.applyState(
+      {
+        is3D,
+        mapRotate: 0,
+        mapSkew: is3D ? VIEW_3D_DEFAULT_SKEW : 0,
+        overlayPolygons: is3D ? MAP_OVERLAY_3D.polygons : MAP_OVERLAY.polygons,
+      },
+      this.data.selectedId,
+    );
+  },
+
+  // 视角回正：仅把旋转与俯仰归零（保持 3D 模式与当前中心点/缩放）
+  onResetView() {
+    if (!this.data.is3D) return;
+    this.setData({ mapRotate: 0, mapSkew: 0 });
   },
 
   onCloseCard() {
@@ -1062,6 +1125,8 @@ Page({
         latitude: CAMPUS.center.latitude,
         longitude: CAMPUS.center.longitude,
         scale: CAMPUS.defaultScale,
+        mapRotate: 0,
+        mapSkew: 0,
         selectedBuilding: null,
         selectedLandmarkId: "",
         selectedLandmark: null,

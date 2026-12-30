@@ -129,7 +129,8 @@ const OVERLAY_AREAS = [
   { fillColor: "#8ec98aff", strokeColor: "#7dbb7aff", strokeWidth: 1, zIndex: 32, rings: TRACK_FIELD },
   // 楼栋（同高德：暖米白填充 + 与填充几乎同色的极柔描边，轮廓融入填充不突兀）
   // smooth: true 表示由 utils/map.js 对原始栅格轮廓（带像素台阶）做轻度抽稀平滑，使边界顺滑成直线段
-  { fillColor: "#f2f1ebff", strokeColor: "#eae8e0ff", strokeWidth: 1, zIndex: 20, rings: BUILDINGS, smooth: true },
+  // layer: "buildings" 标记该层为平面楼栋轮廓，3D 视角下由页面过滤掉（避免与 3D 楼块叠压）
+  { layer: "buildings", fillColor: "#f2f1ebff", strokeColor: "#eae8e0ff", strokeWidth: 1, zIndex: 20, rings: BUILDINGS, smooth: true },
   // 水系（高德蓝 + 细描边）
   { fillColor: "#add2ffff", strokeColor: "#93c2f7ff", strokeWidth: 1, zIndex: 10, rings: WATERS },
   // 湖心岛

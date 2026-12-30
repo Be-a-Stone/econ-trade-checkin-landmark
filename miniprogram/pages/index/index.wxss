@@ -159,6 +159,24 @@ page {
   transform: scale(0.86);
 }
 
+/* 2D/3D 切换与视角回正：纯文字按钮，按压时随缩放反馈 */
+.nav-btn-text {
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--zj-text-1);
+  letter-spacing: 0.5rpx;
+  transition: transform 0.18s var(--zj-ease-out), color 0.16s ease-out;
+}
+
+.nav-btn-on .nav-btn-text {
+  color: #ffffff;
+}
+
+.nav-btn-hover .nav-btn-text {
+  transform: scale(0.86);
+}
+
 .nav-divider {
   width: 48rpx;
   height: 2rpx;
