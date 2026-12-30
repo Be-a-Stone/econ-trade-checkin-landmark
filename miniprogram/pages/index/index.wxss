@@ -106,8 +106,8 @@ page {
   color: var(--zj-red);
 }
 
-/* ========== 右下悬浮定位胶囊：长按选点 + 定位按钮 ========== */
-.map-nav-pill {
+/* ========== 右下角独立圆形悬浮按钮：长按选点 / 定位 / 2D-3D 切换 / 视角回正 ========== */
+.map-ctl-stack {
   position: absolute;
   right: 24rpx;
   bottom: 780rpx;
@@ -117,29 +117,31 @@ page {
   display: flex;
   flex-direction: column;
   align-items: center;
-  overflow: hidden;
-  border-radius: 999rpx;
-  background: rgba(255, 253, 251, 0.9);
-  -webkit-backdrop-filter: blur(24rpx) saturate(1.4);
-  backdrop-filter: blur(24rpx) saturate(1.4);
-  box-shadow: var(--zj-shadow), inset 0 0 0 2rpx rgba(217, 37, 31, 0.08), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  gap: 20rpx;
   animation: map-chip-in 0.4s 0.06s var(--zj-ease-out) backwards;
 }
 
+/* 每个功能一个独立圆形按钮，自带毛玻璃底与阴影，不再共用一条胶囊 */
 .nav-btn {
-  width: 92rpx;
-  height: 92rpx;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.16s ease-out, color 0.16s ease-out;
+  background: rgba(255, 253, 251, 0.92);
+  -webkit-backdrop-filter: blur(24rpx) saturate(1.4);
+  backdrop-filter: blur(24rpx) saturate(1.4);
+  box-shadow: var(--zj-shadow), inset 0 0 0 2rpx rgba(217, 37, 31, 0.08), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  transition: background-color 0.16s ease-out, color 0.16s ease-out, transform 0.18s var(--zj-ease-out);
 }
 
 .nav-btn-hover {
   background: var(--zj-press);
+  transform: scale(0.94);
 }
 
-/* 长按选点按钮激活态：经贸红渐变底 + 白色图标 */
+/* 长按选点 / 3D 激活态：经贸红渐变底 + 白色图标或文字 */
 .nav-btn-on {
   background: linear-gradient(135deg, #ff6240 0%, #d9251f 60%, #b81e19 100%);
 }
@@ -149,14 +151,14 @@ page {
 }
 
 .nav-btn-icon {
-  width: 46rpx;
-  height: 46rpx;
+  width: 44rpx;
+  height: 44rpx;
   display: block;
   transition: transform 0.18s var(--zj-ease-out);
 }
 
 .nav-btn-hover .nav-btn-icon {
-  transform: scale(0.86);
+  transform: scale(0.9);
 }
 
 /* 2D/3D 切换与视角回正：纯文字按钮，按压时随缩放反馈 */
@@ -175,12 +177,6 @@ page {
 
 .nav-btn-hover .nav-btn-text {
   transform: scale(0.86);
-}
-
-.nav-divider {
-  width: 48rpx;
-  height: 2rpx;
-  background: var(--zj-divider);
 }
 
 /* ========== 顶部提示条 ========== */
@@ -1408,7 +1404,7 @@ page {
 /* ========== 降低动态效果：系统开启“减弱动态效果”时只保留颜色/透明度变化 ========== */
 @media (prefers-reduced-motion: reduce) {
   .brand-chip,
-  .map-nav-pill,
+  .map-ctl-stack,
   .hint-bar,
   .hint-dot-live,
   .info-card,
