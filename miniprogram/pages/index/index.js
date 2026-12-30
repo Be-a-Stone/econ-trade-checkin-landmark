@@ -18,7 +18,9 @@ const {
   navIndex,
   createNavState,
   navGestures,
+  compassAngle,
   compassAngleFromMapRotate,
+  compassDirectionFromAngle,
   compassDirectionFromMapRotate,
 } = require("../../utils/navGlass");
 const {
@@ -119,10 +121,22 @@ function viewState(view, extra) {
   );
 }
 
-// 由地图旋转角生成指南针状态：指针反向旋转（地图顺时针转多少，指针逆时针转回北向），并给出当前朝向方位
-function compassStateFor(mapRotate) {
-  const raw = Number(mapRotate);
-  const rotate = Number.isFinite(raw) ? raw : 0;
+// 由“地图旋转角 + 设备真实方向”生成指南针状态：
+// - 有设备方向（wx.onCompassChange 的 direction，0~360）：指针 = 设备朝向 + 地图旋转修正；方位文案按指针角度取八方位
+// - 无设备方向（传感器不可用/未授权/仍为 0）：回退为基于 mapRotate 的展示（2D 指北、3D 反向旋转指北）
+function compassStateFor(mapRotate, deviceDirection) {
+  const rawRotate = Number(mapRotate);
+  const rotate = Number.isFinite(rawRotate) ? rawRotate : 0;
+  const rawDir = Number(deviceDirection);
+  const hasDevice = Number.isFinite(rawDir) && deviceDirection !== null && deviceDirection !== undefined;
+  if (hasDevice) {
+    const angle = compassAngle(rotate, rawDir);
+    return {
+      compassAngle: angle,
+      compassDirection: compassDirectionFromAngle(angle),
+      compassNorthUp: Math.abs(angle) < 1 || Math.abs(angle - 360) < 1,
+    };
+  }
   return {
     compassAngle: compassAngleFromMapRotate(rotate),
     compassDirection: compassDirectionFromMapRotate(rotate),
@@ -220,10 +234,13 @@ Page({
     selectedTarget: null,
     // 底部导航当前页内视图：home（地图）| explore（探索）；“我的”是左侧独立抽屉入口，不再切换视图
     activeNav: "home",
-    // 液态玻璃指南针（地图左上角）：指针旋转角（CSS deg，由 mapRotate 换算）+ 地图当前朝向方位文案 + 是否回正
+    // 液态玻璃指南针（地图左上角）：指针旋转角（CSS deg，设备方向 + mapRotate 换算）+ 当前朝向方位文案 + 是否正北朝上
     compassAngle: 0,
     compassDirection: "北",
     compassNorthUp: true,
+    // 真实设备方向（wx.onCompassChange 的 direction，0~360，0 为手机顶端朝北；传感器不可用时为 null）
+    compassSensor: false,
+    deviceDirection: null,
     // “我的”抽屉：mineActive 控制打开态与按钮高亮；sheetClosing 维持退场动画节点
     mineActive: false,
     sheetOpen: false,
@@ -333,6 +350,63 @@ Page({
 
   onShow() {
     this.refreshUserLocation();
+    this.startCompassWatch();
+  },
+
+  // ===== 真实指南针：wx.onCompassChange 监听设备方向；传感器不可用/未授权时静默回退到 mapRotate =====
+  startCompassWatch() {
+    if (typeof wx === "undefined" || typeof wx.onCompassChange !== "function") return;
+    if (this.compassListening && this.compassStarted) return;
+    const onCompass = (res) => {
+      const direction = Number(res && res.direction);
+      if (!Number.isFinite(direction) || direction < 0 || direction >= 360) return;
+      // 降低 setData 频率：角度变化 < 1° 时忽略（传感器 5 次/秒）
+      const prev = Number(this.data.deviceDirection);
+      if (Number.isFinite(prev) && Math.abs(((direction - prev + 540) % 360) - 180) < 1) return;
+      this.setData(
+        Object.assign({ deviceDirection: direction, compassSensor: true }, compassStateFor(this.data.mapRotate, direction)),
+      );
+    };
+    this._onCompassChange = onCompass;
+    try {
+      if (!this.compassListening) {
+        wx.onCompassChange(onCompass);
+        this.compassListening = true;
+      }
+      if (typeof wx.startCompass === "function") {
+        wx.startCompass({
+          success: () => {
+            this.compassStarted = true;
+          },
+          fail: () => {
+            // 未授权/不支持：保持监听注册但不更新；回退到 mapRotate 展示（不打扰用户）
+            this.compassStarted = false;
+          },
+        });
+      }
+    } catch (err) {
+      this.compassListening = false;
+      this.compassStarted = false;
+    }
+  },
+
+  stopCompassWatch() {
+    if (!this.compassListening && !this.compassStarted) return;
+    try {
+      if (typeof wx.stopCompass === "function") wx.stopCompass({});
+    } catch (err) {
+      // 忽略停止失败
+    }
+    this.compassStarted = false;
+    // 页面销毁时才移除监听；onHide 仅停止采集以省电
+    if (this._compassOff && typeof this._compassOff === "function") {
+      try {
+        this._compassOff();
+      } catch (err) {
+        // 忽略
+      }
+      this._compassOff = null;
+    }
   },
 
   // 获取当前位置（GCJ-02），定位成功即在地图上显示“我的位置”蓝点（不限校园范围）。
@@ -387,6 +461,17 @@ Page({
   onHide() {
     this.clearPressTimer();
     this.navTouchCancel();
+    this.pauseCompassWatch();
+  },
+
+  // 页面隐藏：暂停指南针采集，避免后台无谓耗电；下次 onShow 再继续
+  pauseCompassWatch() {
+    try {
+      if (typeof wx.stopCompass === "function") wx.stopCompass({});
+    } catch (err) {
+      // 忽略
+    }
+    this.compassStarted = false;
   },
 
   onUnload() {
@@ -400,6 +485,8 @@ Page({
     this._navSettleTimer = null;
     if (this._measurePanelTimer) clearTimeout(this._measurePanelTimer);
     this._measurePanelTimer = null;
+    this.stopCompassWatch();
+    if (this._compassOff) this._compassOff();
   },
 
   // 当前选中的参考地标在大地图上的高亮红 pin（没有选中时返回空数组）
@@ -738,7 +825,7 @@ Page({
       const rotate = Math.round((((rawRotate % 360) + 360) % 360) * 10) / 10;
       if (this.data.is3D && Math.abs(rotate - this.data.mapRotate) >= VIEW_ANGLE_SYNC_STEP) {
         patch.mapRotate = rotate;
-        Object.assign(patch, compassStateFor(rotate));
+        Object.assign(patch, compassStateFor(rotate, this.data.deviceDirection));
       }
     }
     if (this.data.is3D && Number.isFinite(rawSkew)) {
@@ -762,7 +849,7 @@ Page({
         is3D,
         mapRotate: 0,
         mapSkew: is3D ? VIEW_3D_DEFAULT_SKEW : 0,
-        ...compassStateFor(0),
+        ...compassStateFor(0, this.data.deviceDirection),
         overlayPolygons: is3D ? MAP_OVERLAY_3D.polygons : MAP_OVERLAY.polygons,
       },
       this.data.selectedId,
@@ -772,17 +859,17 @@ Page({
   // 视角回正：仅把旋转与俯仰归零（保持 3D 模式与当前中心点/缩放）
   onResetView() {
     if (!this.data.is3D) return;
-    this.setData({ mapRotate: 0, mapSkew: 0, ...compassStateFor(0) });
+    this.setData({ mapRotate: 0, mapSkew: 0, ...compassStateFor(0, this.data.deviceDirection) });
   },
 
   // 液态玻璃指南针点击回正：把地图旋转归零（3D 下同时把俯仰归零），保持当前中心点/缩放
   onResetCompass() {
     if (!this.data.is3D) {
-      // 2D 下没有可旋转角度，指南针即“北向上”，仅做一次脉冲反馈
-      this.setData(compassStateFor(0));
+      // 2D 下没有可旋转角度，保留当前设备方向，仅刷新指针
+      this.setData(compassStateFor(0, this.data.deviceDirection));
       return;
     }
-    this.setData({ mapRotate: 0, mapSkew: 0, ...compassStateFor(0) });
+    this.setData({ mapRotate: 0, mapSkew: 0, ...compassStateFor(0, this.data.deviceDirection) });
   },
 
   onCloseCard() {
@@ -1257,7 +1344,7 @@ Page({
         scale: CAMPUS.defaultScale,
         mapRotate: 0,
         mapSkew: 0,
-        ...compassStateFor(0),
+        ...compassStateFor(0, this.data.deviceDirection),
         selectedBuilding: null,
         selectedLandmarkId: "",
         selectedLandmark: null,

@@ -302,6 +302,29 @@ function overlayZIndex(z, reverse) {
   return reverse ? OVERLAY_ZINDEX_BASE - value : value;
 }
 
+// TMap.PolylineStyle 对宽度要求整数（2.5 之类的值会被判为“width 属性无效”，开发者工具真机渲染层会刷出百余条渲染错误），
+// 统一四舍五入并保证最小 1；borderWidth 为 0 时允许 0。
+function normalizePolylineWidth(width, fallback) {
+  const value = Number(width);
+  if (!Number.isFinite(value)) return fallback;
+  if (value <= 0) return 0;
+  return Math.max(1, Math.round(value));
+}
+
+// 统一为 rgba/6 位 hex 之外也兼容 8 位 hex（#RRGGBBAA）→ 转成 rgba()，避免原生渲染层解析 8 位 hex 异常。
+function normalizeOverlayColor(color) {
+  if (typeof color !== "string") return color;
+  const value = color.trim();
+  if (/^#[0-9a-fA-F]{8}$/.test(value)) {
+    const r = parseInt(value.slice(1, 3), 16);
+    const g = parseInt(value.slice(3, 5), 16);
+    const b = parseInt(value.slice(5, 7), 16);
+    const a = Math.round((parseInt(value.slice(7, 9), 16) / 255) * 100) / 100;
+    return "rgba(" + r + ", " + g + ", " + b + ", " + a + ")";
+  }
+  return value;
+}
+
 function buildOverlay(areas, roads, details, options) {
   const reverse = !!(options && options.reverseZIndex);
   const polygons = [];
@@ -309,9 +332,11 @@ function buildOverlay(areas, roads, details, options) {
     (area.rings || []).forEach((ring) => {
       polygons.push({
         points: toLatLngPoints(area.smooth ? smoothRing(ring, SMOOTH_TOLERANCE_METERS) : ring),
-        fillColor: area.fillColor,
-        strokeColor: area.strokeColor,
-        strokeWidth: area.strokeWidth || 1,
+        fillColor: normalizeOverlayColor(area.fillColor),
+        fillOpacity: area.fillOpacity === undefined ? 1 : area.fillOpacity,
+        strokeColor: normalizeOverlayColor(area.strokeColor),
+        strokeOpacity: area.strokeOpacity === undefined ? 0 : area.strokeOpacity,
+        strokeWidth: area.strokeWidth || 0,
         zIndex: overlayZIndex(area.zIndex, reverse),
         level: "abovelabels",
       });
@@ -322,10 +347,10 @@ function buildOverlay(areas, roads, details, options) {
     (road.lines || []).forEach((line) => {
       polyline.push({
         points: toLatLngPoints(line),
-        color: road.color,
-        width: road.width || 4,
-        borderColor: road.borderColor,
-        borderWidth: road.borderWidth || 0,
+        color: normalizeOverlayColor(road.color),
+        width: normalizePolylineWidth(road.width, 4),
+        borderColor: normalizeOverlayColor(road.borderColor),
+        borderWidth: normalizePolylineWidth(road.borderWidth, 0),
         zIndex: overlayZIndex(road.zIndex, reverse),
         level: "abovelabels",
       });
@@ -336,8 +361,8 @@ function buildOverlay(areas, roads, details, options) {
     (detail.lines || []).forEach((line) => {
       polyline.push({
         points: toLatLngPoints(line),
-        color: detail.color,
-        width: detail.width || 1,
+        color: normalizeOverlayColor(detail.color),
+        width: normalizePolylineWidth(detail.width, 1),
         zIndex: overlayZIndex(detail.zIndex, reverse),
         level: "abovelabels",
       });

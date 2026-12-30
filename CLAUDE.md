@@ -6,7 +6,7 @@
 
 - 项目：微信小程序“浙经贸拍照地图”（浙江经贸职业技术学院），基于原生 `<map>` 组件实现校园 2D/3D 地图。
 - 现有功能（均在唯一页面 `pages/index` 内）：
-  - 地图视图：楼栋 pin 与常驻地名注记、高德风矢量叠加层（`campusGeometry.js`）、点击标记/底部宫格/搜索定位放大、楼栋与参考地标信息卡、地点搜索（别名/拼音首字母）、2D/3D 视角切换（`is3D` 控制 `enable-3D`/`enable-overlooking`/`enable-rotate` 与受控 `rotate`/`skew`；原生 `show-compass` 关闭，改用左上角自定义液态玻璃指南针 `.map-compass`，指针角 `compassAngle` 由 `compassAngleFromMapRotate` 换算、朝向文案 `compassDirection` 由 `compassDirectionFromMapRotate` 给出，点击 `onCompassTap → onResetCompass` 把 `rotate/skew` 归零；3D 下隐藏注记并过滤平面楼栋轮廓层，另有“回正”按钮与“全部地标”复位）、`wx.getLocation` 用户定位蓝点、长按新建/删除目标点（`longPressTarget` 开关，默认开）。
+  - 地图视图：楼栋 pin 与常驻地名注记、高德风矢量叠加层（`campusGeometry.js`）、点击标记/底部宫格/搜索定位放大、楼栋与参考地标信息卡、地点搜索（别名/拼音首字母）、2D/3D 视角切换（`is3D` 控制 `enable-3D`/`enable-overlooking`/`enable-rotate` 与受控 `rotate`/`skew`；原生 `show-compass` 关闭，改用左上角自定义液态玻璃真实指南针 `.map-compass`：`onShow` 时 `startCompassWatch()` 注册 `wx.onCompassChange` 并 `wx.startCompass`，`onHide` 暂停、`onUnload` 停止；`compassStateFor(mapRotate, deviceDirection)` 用 `compassAngle`（设备方向 + 地图旋转修正）与 `compassDirectionFromAngle` 计算指针角和八方位文案，设备方向不可用时回退为基于 `mapRotate` 的 `compassAngleFromMapRotate/compassDirectionFromMapRotate`；点击 `onCompassTap → onResetCompass` 把 `rotate/skew` 归零；3D 下隐藏注记并过滤平面楼栋轮廓层，另有“回正”按钮与“全部地标”复位）、`wx.getLocation` 用户定位蓝点、长按新建/删除目标点（`longPressTarget` 开关，默认开）。
   - 页内探索视图（`activeNav === 'explore'`，原 `pages/explore` 已合并入首页并删除独立页面）：分类筛选 + 照片画廊 + `van-uploader` 选图/拍照上传（`van-popup` 弹层），数据工具在 `utils/exploreStore.js`，照片仅存本地临时路径（`explorePhotosV1` 缓存），**未接入云存储/后端**。
   - 底部液态玻璃停靠栏 `.nav-dock`（始终保留）：左侧独立圆形“我的”按钮（打开抽屉，`mineActive`/`sheetOpen`/`sheetClosing`）；中间玻璃胶囊 `.bottom-nav` 只含“首页 / 探索”两个视图标签（`.nav-lens` 透镜宽 50%，`navLensIndex` 0/1），支持按住拖动预览、松手切换（`utils/navGlass.js`）；右侧独立圆形搜索按钮（`onOpenSearch` 展开 `.search-layer` 全宽搜索面板）；探索列表下滑时胶囊收起为仅图标（`navCompact`）。
   - 其他：底部导航与“我的”抽屉（微信登录为本地 `wx.login` 演示态）、统一反馈 `feedback.js`。
@@ -72,7 +72,7 @@ cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环�
 ## 开发与验证要求
 
 - 修改后至少执行 JS 语法检查：对改动的 JS 文件运行 `node --check <file>`；如涉及配置/数据转换，可通过 `node` 做最小加载校验。
-- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、页内探索视图（分类/画廊/上传）、液态玻璃停靠栏（首页/探索拖动切换、左侧“我的”抽屉、右侧搜索按钮）；真机与开发者工具均需确认叠加层压盖顺序正确。
+- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、页内探索视图（分类/画廊/上传）、液态玻璃停靠栏（首页/探索拖动切换、左侧“我的”抽屉、右侧搜索按钮）；真机与开发者工具均需确认叠加层压盖顺序正确；polyline 宽度必须为整数（TMap.PolylineStyle 对小数宽度报“width 属性无效”），polygon 已关闭描边、颜色统一为 rgba/6 位 hex。
 - 改动完成后，明确说明涉及的文件与验证结果。
 - 除非用户明确要求，否则不要主动 `git commit` 或 `git push`。
 

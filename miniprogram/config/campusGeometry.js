@@ -116,33 +116,33 @@ const GREEN_HOLES = [
 // 这里只需保持“底色最大、上层最小”的约定，不要按真机顺序改这些数值。
 const OVERLAY_AREAS = [
   // 校园用地底色
-  { fillColor: "#dceaf0ff", strokeColor: "#dceaf0ff", strokeWidth: 1, zIndex: 50, rings: LAND },
+  { fillColor: "#dceaf0ff", fillOpacity: 1, strokeColor: "#dceaf0ff", strokeOpacity: 0, strokeWidth: 0, zIndex: 50, rings: LAND },
   // 校园绿地（浅绿，位于用地之上、运动场/楼栋/水系之下）：外环填绿 + 空洞回填用地底色
-  { fillColor: "#cfe8c4ff", strokeColor: "#cfe8c4ff", strokeWidth: 1, zIndex: 42, rings: GREENS, smooth: true },
-  { fillColor: "#dceaf0ff", strokeColor: "#dceaf0ff", strokeWidth: 1, zIndex: 41, rings: GREEN_HOLES, smooth: true },
+  { fillColor: "#cfe8c4ff", fillOpacity: 1, strokeColor: "#cfe8c4ff", strokeOpacity: 0, strokeWidth: 0, zIndex: 42, rings: GREENS, smooth: true },
+  { fillColor: "#dceaf0ff", fillOpacity: 1, strokeColor: "#dceaf0ff", strokeOpacity: 0, strokeWidth: 0, zIndex: 41, rings: GREEN_HOLES, smooth: true },
   // 运动场：球场红底 / 内场
-  { fillColor: "#d9756aff", strokeColor: "#c96157ff", strokeWidth: 1, zIndex: 36, rings: COURTS_RED },
-  { fillColor: "#7cc47eff", strokeColor: "#6db670ff", strokeWidth: 1, zIndex: 35, rings: COURTS_GREEN },
-  { fillColor: "#5f9e6bff", strokeColor: "#57925fff", strokeWidth: 1, zIndex: 34, rings: COURTS_BASKET },
-  { fillColor: "#8fa3e8ff", strokeColor: "#8296ddff", strokeWidth: 1, zIndex: 34, rings: COURTS_BLUE },
-  { fillColor: "#6fb7adff", strokeColor: "#63a99fff", strokeWidth: 1, zIndex: 34, rings: COURTS_TEAL },
+  { fillColor: "#d9756aff", fillOpacity: 1, strokeColor: "#c96157ff", strokeOpacity: 0, strokeWidth: 0, zIndex: 36, rings: COURTS_RED },
+  { fillColor: "#7cc47eff", fillOpacity: 1, strokeColor: "#6db670ff", strokeOpacity: 0, strokeWidth: 0, zIndex: 35, rings: COURTS_GREEN },
+  { fillColor: "#5f9e6bff", fillOpacity: 1, strokeColor: "#57925fff", strokeOpacity: 0, strokeWidth: 0, zIndex: 34, rings: COURTS_BASKET },
+  { fillColor: "#8fa3e8ff", fillOpacity: 1, strokeColor: "#8296ddff", strokeOpacity: 0, strokeWidth: 0, zIndex: 34, rings: COURTS_BLUE },
+  { fillColor: "#6fb7adff", fillOpacity: 1, strokeColor: "#63a99fff", strokeOpacity: 0, strokeWidth: 0, zIndex: 34, rings: COURTS_TEAL },
   // 运动场：田径场（跑道 + 内场）
-  { fillColor: "#d9756aff", strokeColor: "#c96157ff", strokeWidth: 1, zIndex: 33, rings: TRACK_OUTER },
-  { fillColor: "#8ec98aff", strokeColor: "#7dbb7aff", strokeWidth: 1, zIndex: 32, rings: TRACK_FIELD },
+  { fillColor: "#d9756aff", fillOpacity: 1, strokeColor: "#c96157ff", strokeOpacity: 0, strokeWidth: 0, zIndex: 33, rings: TRACK_OUTER },
+  { fillColor: "#8ec98aff", fillOpacity: 1, strokeColor: "#7dbb7aff", strokeOpacity: 0, strokeWidth: 0, zIndex: 32, rings: TRACK_FIELD },
   // 楼栋（同高德：暖米白填充 + 与填充几乎同色的极柔描边，轮廓融入填充不突兀）
   // smooth: true 表示由 utils/map.js 对原始栅格轮廓（带像素台阶）做轻度抽稀平滑，使边界顺滑成直线段
   // layer: "buildings" 标记该层为平面楼栋轮廓，3D 视角下由页面过滤掉（避免与 3D 楼块叠压）
-  { layer: "buildings", fillColor: "#f2f1ebff", strokeColor: "#eae8e0ff", strokeWidth: 1, zIndex: 20, rings: BUILDINGS, smooth: true },
+  { layer: "buildings", fillColor: "#f2f1ebff", fillOpacity: 1, strokeColor: "#eae8e0ff", strokeOpacity: 0, strokeWidth: 0, zIndex: 20, rings: BUILDINGS, smooth: true },
   // 水系（高德蓝 + 细描边）
-  { fillColor: "#add2ffff", strokeColor: "#93c2f7ff", strokeWidth: 1, zIndex: 10, rings: WATERS },
+  { fillColor: "#add2ffff", fillOpacity: 1, strokeColor: "#93c2f7ff", strokeOpacity: 0, strokeWidth: 0, zIndex: 10, rings: WATERS },
   // 湖心岛
-  { fillColor: "#dceaf0ff", strokeColor: "#dceaf0ff", strokeWidth: 1, zIndex: 9, rings: ISLANDS },
+  { fillColor: "#dceaf0ff", fillOpacity: 1, strokeColor: "#dceaf0ff", strokeOpacity: 0, strokeWidth: 0, zIndex: 9, rings: ISLANDS },
 ];
 
 // 线图层（同高德：白色路面 + 极细描边，整体比之前细一档）；zIndex 同样越小越在上：主干 > 支路（真机由 buildOverlay 反转）
 const OVERLAY_ROADS = [
   { color: "#ffffffff", borderColor: "#dbe1e6ff", borderWidth: 1, width: 4, zIndex: 1, lines: ROAD_MAIN },
-  { color: "#ffffffff", borderColor: "#e0e6ebff", borderWidth: 0.5, width: 2.5, zIndex: 2, lines: ROAD_SERVICE },
+  { color: "#ffffffff", borderColor: "#e0e6ebff", borderWidth: 1, width: 3, zIndex: 2, lines: ROAD_SERVICE },
 ];
 
 
@@ -176,9 +176,9 @@ const DETAIL_COURT_MIDS = [
   [[120.383216,30.317916],[120.383372,30.317916]],
 ];
 const OVERLAY_DETAILS = [
-  { color: "#ffffffa6", width: 1, zIndex: 0, lines: DETAIL_LANES },
-  { color: "#ffffffb8", width: 1, zIndex: 0, lines: DETAIL_COURT_RECTS },
-  { color: "#ffffff8c", width: 1, zIndex: 0, lines: DETAIL_COURT_MIDS },
+  { color: "rgba(255, 255, 255, 0.65)", width: 1, zIndex: 0, lines: DETAIL_LANES },
+  { color: "rgba(255, 255, 255, 0.72)", width: 1, zIndex: 0, lines: DETAIL_COURT_RECTS },
+  { color: "rgba(255, 255, 255, 0.55)", width: 1, zIndex: 0, lines: DETAIL_COURT_MIDS },
 ];
 
 module.exports = {

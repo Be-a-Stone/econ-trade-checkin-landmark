@@ -836,11 +836,9 @@ page {
   margin: 0;
   padding: 12rpx;
   border-radius: 999rpx;
-  /* 三层叠加：左上高光 → 白玻璃底 → 底部中性散射 */
-  background:
-    radial-gradient(120% 110% at 12% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.5) 34%, rgba(255, 255, 255, 0.12) 62%, rgba(255, 255, 255, 0) 78%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.5) 52%, rgba(255, 255, 255, 0.6) 100%);
-  /* 背景模糊 + 饱和度增强：让胶囊下方的页面内容透出为柔和色块（不支持时退回半透明底） */
+  /* 液态玻璃：不保留白色背景填充，直接透出下方页面并做背景模糊；
+     玻璃质感由 backdrop-filter、顶部高光（::before）、边缘色散（::after）、白边与阴影、以及浮起的透镜提供 */
+  background: transparent;
   -webkit-backdrop-filter: blur(28rpx) saturate(1.6);
   backdrop-filter: blur(28rpx) saturate(1.6);
   border: 1rpx solid rgba(255, 255, 255, 0.85);
@@ -851,7 +849,8 @@ page {
     inset 0 -4rpx 8rpx rgba(28, 29, 33, 0.07),
     inset 0 0 0 2rpx rgba(255, 255, 255, 0.32);
   box-sizing: border-box;
-  transition: padding 0.24s var(--lg-ease-out);
+  /* 高度/内边距变化时平滑过渡（收起为仅图标） */
+  transition: padding 0.24s var(--lg-ease-out), height 0.24s var(--lg-ease-out);
 }
 
 /* 顶部液态高光：玻璃表面反射弧 */
@@ -901,7 +900,7 @@ page {
   gap: 4rpx;
   padding: 12rpx 0 10rpx;
   border-radius: 999rpx;
-  transition: opacity 0.16s ease-out, transform 0.16s var(--lg-ease-out);
+  transition: opacity 0.16s ease-out, transform 0.16s var(--lg-ease-out), padding 0.24s var(--lg-ease-out), gap 0.24s var(--lg-ease-out);
   -webkit-user-select: none;
   user-select: none;
 }
@@ -919,7 +918,7 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.22s var(--lg-ease-out);
+  transition: transform 0.24s var(--lg-ease-out);
 }
 
 .nav-img {
@@ -932,10 +931,12 @@ page {
   position: relative;
   z-index: 1;
   font-size: 21rpx;
-  color: var(--lg-text-3);
+  /* 玻璃底透明后，未激活标签用更深的中性灰 + 轻微白色描边阴影，保证压在任意地图色彩上都可读 */
+  color: var(--lg-text-2);
   line-height: 1.2;
   white-space: nowrap;
-  transition: color 0.16s ease-out;
+  text-shadow: 0 1rpx 2rpx rgba(255, 255, 255, 0.85), 0 0 1rpx rgba(255, 255, 255, 0.9);
+  transition: color 0.16s ease-out, opacity 0.2s ease, transform 0.24s var(--lg-ease-out), max-height 0.24s var(--lg-ease-out), margin-top 0.24s var(--lg-ease-out);
 }
 
 /* 激活图标/文字：位于透镜之上，颜色随激活态变为深墨并加粗 */
@@ -1042,14 +1043,19 @@ page {
 }
 
 /* 探索视图滚动收起：隐藏文字标签，胶囊与透镜收紧为仅图标（与 GlassTabBar 的 collapseOnScroll 一致） */
+/* 探索视图向下滚动收起为仅图标（与 GlassTabBar 的 collapseOnScroll 一致）：
+   平滑过渡胶囊高度（内边距合并）与标签 max-height / opacity / margin，图标垂直居中收起 */
 .bottom-nav.nav-compact {
-  padding-top: 6rpx;
-  padding-bottom: 6rpx;
+  padding-top: 7rpx;
+  padding-bottom: 7rpx;
+}
+
+.nav-dock .bottom-nav .nav-label {
+  max-height: 32rpx;
 }
 
 .bottom-nav.nav-compact .nav-label {
   max-height: 0;
-  height: 0;
   opacity: 0;
   overflow: hidden;
   transform: translateY(4rpx);
@@ -1058,12 +1064,15 @@ page {
 
 .bottom-nav.nav-compact .nav-item {
   padding: 10rpx 0;
+  gap: 0;
 }
 
-.explore-view .bottom-nav .nav-label,
-.nav-dock .bottom-nav .nav-label {
-  max-height: 32rpx;
-  transition: color 0.16s ease-out, opacity 0.2s ease, transform 0.24s var(--lg-ease-out), max-height 0.24s var(--lg-ease-out), margin-top 0.24s var(--lg-ease-out);
+.bottom-nav.nav-compact .nav-icon {
+  transform: translateY(0) scale(1.04);
+}
+
+.bottom-nav.nav-compact .nav-item.is-active .nav-icon {
+  transform: translateY(0) scale(1.08);
 }
 
 /* 兼容旧结构：保留 .nav-item-active 作为激活类名（JS 仍会设置，模板也可直接用） */

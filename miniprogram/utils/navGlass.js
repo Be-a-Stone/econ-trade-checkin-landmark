@@ -55,30 +55,47 @@ function currentWindowWidth() {
   }
 }
 
-// ===== 指南针（液态玻璃罗盘）=====
-// 把地图旋转角（<map> rotate：地图正北与设备 y 轴的夹角）换算为罗盘指针的 CSS 旋转角。
-// 约定：rotate = 0 时地图正北朝上，指针指向 0°（北）；地图顺时针旋转 rotate 时，指针需反向（-rotate）回到北向。
-// 若真机/开发者工具方向相反，只需把 COMPASS_ROTATE_SIGN 改为 1。
+// ===== 指南针（液态玻璃罗盘，真实设备方向 + 地图旋转） =====
+// 指针角度 = 设备朝向（wx.onCompassChange 的 res.direction，相对磁北顺时针）+ 地图旋转（<map> rotate）
+// 约定：direction = 0 表示手机顶端朝北，指针也指北（0°）；手机顺时针转到东（90°）时，指针顺时针转到 90° 指向画面上方对应的真实北方；
+// 地图旋转 rotate 是“地图正北与设备 y 轴的夹角”，地图顺时针转 rotate 时指针需反向（-rotate）回到北向（2D 下 rotate 恒为 0）。
+// 若真机/开发者工具方向相反，只需把 COMPASS_ROTATE_SIGN 改为 1（影响地图旋转部分）。
 const COMPASS_ROTATE_SIGN = -1;
+// 设备方向是否有效（回退到仅地图旋转时 compassSensor=false）
+const COMPASS_SENSOR_MIN_ACCURACY_IGNORE = -1000;
 
+function normalizeDegrees(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return ((n % 360) + 360) % 360;
+}
+
+function compassAngle(mapRotate, deviceDirection) {
+  const rotate = Number.isFinite(Number(mapRotate)) ? Number(mapRotate) : 0;
+  const direction = normalizeDegrees(deviceDirection);
+  const angle = direction + rotate * COMPASS_ROTATE_SIGN;
+  return Math.round(normalizeDegrees(angle) * 10) / 10;
+}
+
+// 兼容旧调用：只有地图旋转（无设备方向）时的回退换算
 function compassAngleFromMapRotate(mapRotate) {
-  const raw = Number(mapRotate);
-  const rotate = Number.isFinite(raw) ? raw : 0;
-  const angle = (((rotate * COMPASS_ROTATE_SIGN) % 360) + 360) % 360;
-  return Math.round(angle * 10) / 10;
+  return compassAngle(mapRotate, 0);
 }
 
 // 8 个方位的中文名（北/东北/东/东南/南/西南/西/西北）
 const COMPASS_DIRECTIONS = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"];
 
-// 由地图旋转角得到“地图当前朝向”的方位文案：
-// rotate = 0 时地图上方为北；地图旋转后，地图正上方对应的罗盘方位 = -rotate（即指针画布上所指的方向）
-function compassDirectionFromMapRotate(mapRotate) {
-  const raw = Number(mapRotate);
-  const rotate = Number.isFinite(raw) ? raw : 0;
-  const bearing = (((360 - ((((rotate) % 360) + 360) % 360)) % 360) + 360) % 360;
-  const index = Math.round(bearing / 45) % COMPASS_DIRECTIONS.length;
+// 由“指针角度（= 设备朝向 + 地图旋转修正）”换算方位文案：
+// 指针指向画面上方（0°）即手机顶端朝北 → “北”；指针 45° 指向东北 → “东北”，以此类推。
+function compassDirectionFromAngle(angle) {
+  const normalized = normalizeDegrees(angle);
+  const index = Math.round(normalized / 45) % COMPASS_DIRECTIONS.length;
   return COMPASS_DIRECTIONS[index];
+}
+
+// 兼容旧调用：由地图旋转角得到“地图当前朝上方向”的方位文案（无设备方向时的回退）
+function compassDirectionFromMapRotate(mapRotate) {
+  return compassDirectionFromAngle(compassAngleFromMapRotate(mapRotate));
 }
 
 // 页面接入导航所需的最小状态：玻璃透镜索引（0 首页 / 1 探索）+ 拖动中标志
@@ -211,7 +228,10 @@ module.exports = {
   createNavState,
   COMPASS_ROTATE_SIGN,
   COMPASS_DIRECTIONS,
+  COMPASS_SENSOR_MIN_ACCURACY_IGNORE,
+  compassAngle,
   compassAngleFromMapRotate,
+  compassDirectionFromAngle,
   compassDirectionFromMapRotate,
   navGestures,
 };
