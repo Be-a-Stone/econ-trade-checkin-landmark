@@ -56,6 +56,10 @@ cd econ-trade-checkin-landmark
 > 3D 视角依赖原生 `<map>` 的 `enable-3D` / `enable-overlooking` / `enable-rotate` / `skew` / `rotate` 能力（基础库 ≥ 2.5.0），3D 楼块由腾讯底图提供，实际观感以真机为准。
 >
 > 矢量叠加层在开发者工具与真机上的 polygons 压盖顺序相反：配置 `config/campusGeometry.js` 按开发者工具顺序（数值越小越靠上）编写，真机由 `utils/map.js` 的 `buildOverlay` 自动反转 `zIndex`；如需调整叠加层配色/层序，请保持“底色 zIndex 最大、上层最小”的约定。
+>
+> 叠加层渲染约束：polyline 的 `width`/`borderWidth` 必须为整数（原生 `TMap.PolylineStyle` 不接受小数，否则开发者工具 Console 会刷出 `width属性无效` 渲染错误），`buildOverlay` 已统一取整；polygon 已关闭描边（`strokeWidth: 0` / `strokeOpacity: 0`），颜色也统一转为 `rgba()` 避免 8 位 hex 解析差异。
+>
+> 真实指南针使用 `wx.startCompass` / `wx.onCompassChange`（无需额外授权 scope，`app.json` 无需声明）；传感器不可用或调用失败时静默回退为基于 `mapRotate` 的指北展示。
 
 **不要提交私有配置**：`project.private.config.json`、`node_modules/`、`miniprogram_npm/` 等已在 `.gitignore` 中忽略。开发者工具产生的个人调试设置只保留在本地，提交前请用 `git status` 检查，不要把私有配置或无关文件加入提交。
 
