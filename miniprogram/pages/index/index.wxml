@@ -22,7 +22,6 @@
     show-compass="{{is3D}}"
     bindmarkertap="onMarkerTap"
     bindregionchange="onRegionChange"
-    bindtap="onMapTap"
   />
 
   <!-- 统一反馈：顶部通知条 + 确认弹窗（vant-weapp） -->
@@ -75,7 +74,7 @@
   </view>
 
   <!-- 顶部提示条：长按选点进行中小红点会呼吸扩散，提示等待用户在地图上长按 -->
-  <view wx:if="{{annotating || targetPicking || hintText}}" class="hint-bar {{hintError ? 'hint-bar-error' : ''}}">
+  <view wx:if="{{targetPicking || hintText}}" class="hint-bar">
     <view class="hint-dot {{targetPicking ? 'hint-dot-live' : ''}}"></view>
     <text class="hint-text">{{hintText}}</text>
   </view>
@@ -103,22 +102,6 @@
     <view class="info-desc">{{selectedLandmark.description}}</view>
     <view class="info-meta">
       坐标：{{selectedLandmark.latitude}}, {{selectedLandmark.longitude}}
-    </view>
-  </view>
-
-  <!-- 自定义标注点卡片 -->
-  <view class="info-card info-card-custom" style="{{cardLiftStyle}}" wx:if="{{selectedCustomPlace}}">
-    <view class="info-head">
-      <image class="info-avatar" src="/images/map/marker-custom.png" mode="aspectFit" />
-      <view class="info-title">{{selectedCustomPlace.name}}</view>
-      <view class="info-close" hover-class="info-close-hover" hover-stay-time="80" bindtap="onCloseCard"><view class="info-close-face"></view></view>
-    </view>
-    <view class="info-desc">自定义标注地点，可重新点击地图移动位置。</view>
-    <view class="info-meta">
-      坐标：{{selectedCustomPlace.latitude}}, {{selectedCustomPlace.longitude}}
-    </view>
-    <view class="custom-actions">
-      <view class="custom-clear-btn" hover-class="btn-hover" bindtap="onClearCustomPlace">清除标注</view>
     </view>
   </view>
 

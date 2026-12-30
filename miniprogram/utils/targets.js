@@ -1,5 +1,23 @@
 // “长按地图新建目标”的纯数据工具：目标创建、marker 配置转换与按 id 查找
-const { isWithinBounds } = require("./customMarker");
+// 坐标校验：默认不限制范围（任意地图位置均可）；仅在显式传入 bounds 时校验是否落在矩形内（含边界点）
+function isWithinBounds(latitude, longitude, bounds) {
+  if (typeof latitude !== "number" || typeof longitude !== "number") {
+    return false;
+  }
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    return false;
+  }
+  if (!bounds || !bounds.southwest || !bounds.northeast) {
+    return true;
+  }
+  const { southwest, northeast } = bounds;
+  return (
+    latitude >= southwest.latitude &&
+    latitude <= northeast.latitude &&
+    longitude >= southwest.longitude &&
+    longitude <= northeast.longitude
+  );
+}
 
 const TARGET_MARKER_ID_BASE = 20000;
 const TARGET_MARKER_ICON = "/images/map/marker-target.png";

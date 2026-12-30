@@ -6,10 +6,10 @@
 
 - 项目：微信小程序“浙经贸拍照地图”（浙江经贸职业技术学院），基于原生 `<map>` 组件实现校园 2D/3D 地图。
 - 现有功能：
-  - 地图主页 `pages/index`：楼栋 pin 与常驻地名注记、高德风矢量叠加层（`campusGeometry.js`）、点击标记/底部宫格/搜索定位放大、楼栋与参考地标信息卡、地点搜索（别名/拼音首字母）、2D/3D 视角切换（`is3D` 控制 `enable-3D`/`enable-overlooking`/`enable-rotate`/`show-compass` 与受控 `rotate`/`skew`，3D 下隐藏注记并过滤平面楼栋轮廓层，另有“回正”按钮与“全部地标”复位）、`wx.getLocation` 用户定位蓝点、长按新建/删除目标点（`longPressTarget` 开关，默认开）、自定义标注（`customMarker` 开关，默认关）、底部导航与“我的”抽屉（微信登录为本地 `wx.login` 演示态）、统一反馈 `feedback.js`。
+  - 地图主页 `pages/index`：楼栋 pin 与常驻地名注记、高德风矢量叠加层（`campusGeometry.js`）、点击标记/底部宫格/搜索定位放大、楼栋与参考地标信息卡、地点搜索（别名/拼音首字母）、左上角小胶囊搜索入口（展开为全宽搜索面板）、右下角三个独立圆形悬浮按钮（长按选点、定位、2D/3D 切换）与 3D 下的“回正”按钮、2D/3D 视角切换（`is3D` 控制 `enable-3D`/`enable-overlooking`/`enable-rotate`/`show-compass` 与受控 `rotate`/`skew`，3D 下隐藏注记并过滤平面楼栋轮廓层，另有“全部地标”复位）、`wx.getLocation` 用户定位蓝点、长按新建/删除目标点（`longPressTarget` 开关，默认开）、底部导航与“我的”抽屉（微信登录为本地 `wx.login` 演示态）、统一反馈 `feedback.js`。
   - 探索页 `pages/explore`：分类画廊 + `van-uploader` 选图/拍照上传，照片仅存本地临时路径（`explorePhotosV1` 缓存），**未接入云存储/后端**。
-- 尚未实现：拍照地点推荐数据与算法、打卡签到、云开发（`app.js` 未调用 `wx.cloud.init`，`cloudfunctions/quickstartFunctions` 为模板残留）、真实登录换取 openid、目标点/自定义点/照片的持久化、网络请求。
-- 页面不再限制地图可拖动范围（原 `enforceBounds` 已移除，`MAP_BOUNDS` 仅作校园范围描述常量）。
+- 尚未实现：拍照地点推荐数据与算法、打卡签到、云开发（`app.js` 未调用 `wx.cloud.init`，`cloudfunctions/quickstartFunctions` 为模板残留）、真实登录换取 openid、目标点/照片的持久化、网络请求。
+- 页面不再限制地图可拖动范围（原 `enforceBounds` 已移除，`MAP_BOUNDS` 仅作校园范围描述常量）；原自定义标注（`onToggleAnnotate`/`onMapTap` 等）与旧缩放处理函数（`onZoomIn`/`onZoomOut`/`changeScale`）已清理，模板也不再绑定 `onMapTap`。
 
 ```
 miniprogram/
@@ -23,8 +23,7 @@ miniprogram/
 ├── utils/
 │   ├── map.js                     # buildMarkers / buildLandmarkMarker / buildLabelMarkers / buildOverlay（含轮廓规整）
 │   ├── placeSearch.js             # 本地搜索索引
-│   ├── targets.js                 # 长按目标点
-│   ├── customMarker.js            # 自定义标注点
+│   ├── targets.js                 # 长按目标点（含坐标校验 isWithinBounds）
 │   ├── scaleBar.js                # 米/像素换算
 │   └── feedback.js                # 统一 toast/confirm
 ├── components/vant/               # 本地引入的 vant-weapp 组件
@@ -37,7 +36,8 @@ cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环�
 
 约定：
 
-- `miniprogram/config/campus.js` 中坐标为 GCJ-02（高德 z18 栅格量取 + 校方地图校准），上线前建议现场复核；`BUILDINGS` 保持 `id` 1–8，marker id 分段约定见 `utils/map.js` 注释（楼栋 1–8 / 自定义 10001 / 目标 20000+ / 定位 30001–30002 / 注记 40000+ / 地标高亮 50000）。
+- `miniprogram/config/campus.js` 中坐标为 GCJ-02（高德 z18 栅格量取 + 校方地图校准），上线前建议现场复核；`BUILDINGS` 保持 `id` 1–8，marker id 分段约定见 `utils/map.js` 注释（楼栋 1–8 / 目标 20000+ / 定位 30001–30002 / 注记 40000+ / 地标高亮 50000）。
+- **叠加层 zIndex 平台差异**：`config/campusGeometry.js` 的 `zIndex` 按开发者工具实测顺序“数值越小越靠上”编写（底色 50 最大、湖心岛 9 最小）；真机原生地图 SDK 为“数值越大越靠上”，`pages/index/index.js` 通过 `isDevtoolsPlatform()` 判定平台并让 `buildOverlay(..., { reverseZIndex: true })` 在真机上反转为 `100 - z`。调整层序时保持“底色最大、上层最小”的约定，不要按真机顺序改动配置数值；改动后需真机验证叠加层不被用地底色遮挡。
 - 2D 默认体验不要改变：`is3D` 为 false 时 `rotate`/`skew` 恒为 0、注记与完整叠加层保持显示；3D 下由 `onRegionChange` 同步 `rotate/skew`，`onRecenter` 需同时归零角度。
 - 后续扩展拍照地点/打卡功能时，优先在 `config/campus.js` 的楼栋数据上扩展字段，保持页面、配置、工具函数分层清晰。
 
@@ -68,7 +68,7 @@ cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环�
 ## 开发与验证要求
 
 - 修改后至少执行 JS 语法检查：对改动的 JS 文件运行 `node --check <file>`；如涉及配置/数据转换，可通过 `node` 做最小加载校验。
-- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、探索页上传。
+- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、探索页上传；真机与开发者工具均需确认叠加层压盖顺序正确。
 - 改动完成后，明确说明涉及的文件与验证结果。
 - 除非用户明确要求，否则不要主动 `git commit` 或 `git push`。
 

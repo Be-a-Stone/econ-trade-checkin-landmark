@@ -292,7 +292,18 @@ function smoothRing(ring, tolMeters) {
   return result;
 }
 
-function buildOverlay(areas, roads, details) {
+// 配置里的 zIndex 约定为“数值越小越靠上”（开发者工具实测顺序）：
+// 用地底色 50 → 绿地 42/41 → 运动场 36~32 → 楼栋 20 → 水系 10 → 湖心岛 9；道路 1/2；细节线 0。
+// 真机原生地图 SDK 的绘制顺序相反（数值越大越靠上），因此真机需把 zIndex 反转为 BASE - z，
+// 否则用地底色（zIndex 50，浅蓝 #dceaf0）会盖住校园内所有其他图层，整片校园被蓝白色块遮挡。
+const OVERLAY_ZINDEX_BASE = 100;
+function overlayZIndex(z, reverse) {
+  const value = z || 0;
+  return reverse ? OVERLAY_ZINDEX_BASE - value : value;
+}
+
+function buildOverlay(areas, roads, details, options) {
+  const reverse = !!(options && options.reverseZIndex);
   const polygons = [];
   (areas || []).forEach((area) => {
     (area.rings || []).forEach((ring) => {
@@ -301,7 +312,7 @@ function buildOverlay(areas, roads, details) {
         fillColor: area.fillColor,
         strokeColor: area.strokeColor,
         strokeWidth: area.strokeWidth || 1,
-        zIndex: area.zIndex || 0,
+        zIndex: overlayZIndex(area.zIndex, reverse),
         level: "abovelabels",
       });
     });
@@ -315,7 +326,7 @@ function buildOverlay(areas, roads, details) {
         width: road.width || 4,
         borderColor: road.borderColor,
         borderWidth: road.borderWidth || 0,
-        zIndex: road.zIndex || 0,
+        zIndex: overlayZIndex(road.zIndex, reverse),
         level: "abovelabels",
       });
     });
@@ -327,7 +338,7 @@ function buildOverlay(areas, roads, details) {
         points: toLatLngPoints(line),
         color: detail.color,
         width: detail.width || 1,
-        zIndex: detail.zIndex || 0,
+        zIndex: overlayZIndex(detail.zIndex, reverse),
         level: "abovelabels",
       });
     });

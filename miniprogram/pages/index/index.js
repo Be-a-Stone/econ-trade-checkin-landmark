@@ -1,4 +1,4 @@
-// pages/index/index.js —— 校园 2D 地图主页
+// pages/index/index.js —— 校园地图主页（2D/3D 视角）
 const { CAMPUS, BUILDINGS, LANDMARKS } = require("../../config/campus");
 const { OVERLAY_AREAS, OVERLAY_ROADS, OVERLAY_DETAILS } = require("../../config/campusGeometry");
 const { MAP_LABELS } = require("../../config/mapLabels");
@@ -12,79 +12,60 @@ const {
 } = require("../../utils/map");
 const feedback = require("../../utils/feedback");
 const { searchPlaces, listPlaces, searchSuggestions, landmarkIcon } = require("../../utils/placeSearch");
+const { isFeatureEnabled } = require("../../config/features");
+const {
+  createTarget,
+  buildTargetMarkers,
+  findTargetById,
+  LONG_PRESS_DURATION,
+  LONG_PRESS_MOVE_TOLERANCE,
+} = require("../../utils/targets");
+
+// 平台判定：开发者工具里 <map> polygons 的 zIndex 是“数值越小越靠上”（与 CSS 相反），
+// 真机（iOS / Android 原生地图 SDK）则是“数值越大越靠上”。真机上需把配置里的 zIndex 反转，
+// 否则用地底色（zIndex 50）会盖在绿地/运动场/楼栋/水系之上，表现为整片校园被浅蓝色块遮挡。
+function isDevtoolsPlatform() {
+  try {
+    if (typeof wx !== "undefined") {
+      const info =
+        (typeof wx.getDeviceInfo === "function" && wx.getDeviceInfo()) ||
+        (typeof wx.getSystemInfoSync === "function" && wx.getSystemInfoSync()) ||
+        {};
+      const platform = String(info.platform || "").toLowerCase();
+      if (platform) return platform === "devtools";
+    }
+  } catch (err) {
+    // 读取设备信息失败时按开发者工具顺序处理
+  }
+  return true;
+}
+
+const REVERSE_OVERLAY_ZINDEX = !isDevtoolsPlatform();
 
 // 校园矢量叠加层（高德风色块），在页面加载时由静态配置一次性转换。
 // 3D 视角下底图自带 3D 楼块，过滤掉平面楼栋轮廓（layer: "buildings"）避免两层叠压。
-const MAP_OVERLAY = buildOverlay(OVERLAY_AREAS, OVERLAY_ROADS, OVERLAY_DETAILS);
+const OVERLAY_OPTIONS = { reverseZIndex: REVERSE_OVERLAY_ZINDEX };
+const MAP_OVERLAY = buildOverlay(OVERLAY_AREAS, OVERLAY_ROADS, OVERLAY_DETAILS, OVERLAY_OPTIONS);
 const MAP_OVERLAY_3D = buildOverlay(
   OVERLAY_AREAS.filter((area) => area.layer !== "buildings"),
   OVERLAY_ROADS,
   OVERLAY_DETAILS,
+  OVERLAY_OPTIONS,
 );
-
-// 自定义标注依赖成员 A 的公共模块（config/features.js、utils/customMarker.js）。
-// 在 A 的分支合入 dev 之前，页面降级为功能关闭状态，现有楼栋地图行为保持不变。
-let isFeatureEnabled = () => false;
-let CUSTOM_MARKER_ID = 10001;
-let createCustomPlace = () => null;
-let buildCustomMarkers = () => [];
-try {
-  isFeatureEnabled = require("../../config/features").isFeatureEnabled;
-} catch (err) {
-  // features 模块尚未合入：功能开关保持关闭
-}
-try {
-  ({
-    CUSTOM_MARKER_ID,
-    createCustomPlace,
-    buildCustomMarkers,
-  } = require("../../utils/customMarker"));
-} catch (err) {
-  // customMarker 模块尚未合入：标注入口不展示
-}
-
-// 长按新建目标依赖成员 A 的 utils/targets.js 与 config/features.js 的 longPressTarget 开关。
-// A 的切片尚未合入时保持关闭状态（入口隐藏、不渲染触控层），页面行为与原来一致。
-let createTarget = () => null;
-let buildTargetMarkers = () => [];
-let findTargetById = () => null;
-let LONG_PRESS_DURATION = 500;
-let LONG_PRESS_MOVE_TOLERANCE = 10;
-try {
-  const targetsModule = require("../../utils/targets");
-  if (typeof targetsModule.createTarget === "function") {
-    createTarget = targetsModule.createTarget;
-  }
-  if (typeof targetsModule.buildTargetMarkers === "function") {
-    buildTargetMarkers = targetsModule.buildTargetMarkers;
-  }
-  if (typeof targetsModule.findTargetById === "function") {
-    findTargetById = targetsModule.findTargetById;
-  }
-  if (typeof targetsModule.LONG_PRESS_DURATION === "number") {
-    LONG_PRESS_DURATION = targetsModule.LONG_PRESS_DURATION;
-  }
-  if (typeof targetsModule.LONG_PRESS_MOVE_TOLERANCE === "number") {
-    LONG_PRESS_MOVE_TOLERANCE = targetsModule.LONG_PRESS_MOVE_TOLERANCE;
-  }
-} catch (err) {
-  // targets 模块尚未合入：目标入口不展示
-}
 
 const MAP_ID = "campusMap";
 // 3D 视角：进入 3D 时的默认俯仰角（<map> skew 取值 0~40）与手势同步时的角度精度
 const VIEW_3D_DEFAULT_SKEW = 30;
 const VIEW_ANGLE_MAX_SKEW = 40;
 const VIEW_ANGLE_SYNC_STEP = 0.5;
-// 判定视口是否越界时允许的坐标误差（约 0.1 米）
+// 判断“我的位置”坐标是否未变化时允许的误差（约 0.1 米）
 const BOUNDS_EPSILON = 0.000001;
-const ANNOTATE_HINT = "点击地图选择标注位置";
 const PICK_TARGET_HINT = "长按地图位置新建目标";
 const TARGET_LOCATE_FAIL = "当前位置获取失败，请重试";
 const TARGET_CREATE_FAIL = "新建目标失败，请重试";
 const TARGET_CREATED = "已新建目标";
 const LOCATE_FAIL = "定位失败，请检查定位权限后重试";
-// 自定义“我的位置”蓝点 marker（避开楼栋 1–8、自定义点 10001、目标 20000+）
+// “我的位置”蓝点 marker（避开楼栋 1–8、目标 20000+）
 const USER_LOCATION_MARKER_ID = 30001;
 const USER_LOCATION_HALO_MARKER_ID = 30002;
 const USER_LOCATION_ICON = "/images/map/location-dot.png";
@@ -187,19 +168,12 @@ Page({
     searchResults: [],
     searchHints: searchSuggestions(),
     searchAll: decoratePlaces(listPlaces(), 0, ""),
-    customMarkerEnabled: false,
-    annotating: false,
     hintText: "",
-    hintError: false,
-    customPlaces: [],
-    selectedCustomPlace: null,
     longPressTargetEnabled: false,
     targetPicking: false,
     pendingTargetPoint: null,
     targets: [],
     selectedTarget: null,
-    // 长按选点模式入口按钮的高亮态（跟随 targetPicking，单独维护以配合 hover-class 按压反馈）
-    targetPickingHover: "",
     // 底部导航当前激活项：home | mine；explore 是独立页面 pages/explore/explore，点它直接跳转
     activeNav: "home",
     // “我的”抽屉退场过渡：activeNav 先回到 home，sheetClosing 维持节点挂载播放收起动画
@@ -211,8 +185,7 @@ Page({
     nickName: "",
     // 是否正在显示“我的位置”蓝点（定位成功即显示，不再限制在校园范围内）
     showLocation: false,
-    // 底部面板实测高度（rpx，0 表示尚未测量，此时使用 CSS 回退值）与信息卡的内联定位样式
-    homePanelHeightRpx: 0,
+    // 信息卡的内联定位样式（按底部面板实测高度计算，未测量时为空用 CSS 回退值）
     cardLiftStyle: "",
   },
 
@@ -220,7 +193,6 @@ Page({
     const user = readStoredUser();
     this.applyState(
       {
-        customMarkerEnabled: isFeatureEnabled("customMarker"),
         longPressTargetEnabled: isFeatureEnabled("longPressTarget"),
         loggedIn: user.loggedIn,
         nickName: user.nickName,
@@ -247,12 +219,13 @@ Page({
         if (!Number.isFinite(height) || height <= 0) return;
         const windowWidth = this.windowMetrics().windowWidth;
         const panelRpx = Math.round((height * 750) / windowWidth);
-        if (panelRpx <= 0 || panelRpx === this.data.homePanelHeightRpx) return;
+        if (panelRpx <= 0 || panelRpx === this.homePanelHeightRpx) return;
+        this.homePanelHeightRpx = panelRpx;
         this.homePanelHeightPx = height;
         // 信息卡底边 = 面板实测高度 + 108rpx（与 index.wxss 中 .info-card 的偏移一致）
         const cardLiftStyle =
           "bottom: calc(" + panelRpx + "rpx + 108rpx + env(safe-area-inset-bottom));";
-        this.setData({ homePanelHeightRpx: panelRpx, cardLiftStyle });
+        this.setData({ cardLiftStyle });
         this.applyCenterOffset();
       })
       .exec();
@@ -368,7 +341,6 @@ Page({
       ...(s.is3D ? [] : buildLabelMarkers(MAP_LABELS, BUILDINGS, s.scale)),
       ...buildMarkers(BUILDINGS, selectedId),
       ...this.buildSelectedLandmarkMarker(s),
-      ...buildCustomMarkers(s.customPlaces, selectedId),
       ...buildTargetMarkers(s.targets, selectedId),
       ...this.buildUserLocationMarkers(s.showLocation),
     ];
@@ -385,7 +357,6 @@ Page({
       scale: patch.scale !== undefined ? patch.scale : this.data.scale,
       selectedLandmarkId: landmarkId,
       showLocation: patch.showLocation !== undefined ? patch.showLocation : this.data.showLocation,
-      customPlaces: patch.customPlaces !== undefined ? patch.customPlaces : this.data.customPlaces,
       targets: patch.targets !== undefined ? patch.targets : this.data.targets,
     };
     this.setData({
@@ -452,7 +423,7 @@ Page({
     }
   },
 
-  // 点击地图上的标记：目标展示目标卡片，自定义标记展示自定义点卡片，参考地标高亮 pin 展示地标卡片，楼栋展示楼栋卡片
+  // 点击地图上的标记：目标展示目标卡片，参考地标高亮 pin 展示地标卡片，楼栋展示楼栋卡片
   onMarkerTap(e) {
     const id = Number(e.detail.markerId);
     if (id === USER_LOCATION_MARKER_ID || id === USER_LOCATION_HALO_MARKER_ID) return;
@@ -466,10 +437,6 @@ Page({
       this.selectTarget(target);
       return;
     }
-    if (id === CUSTOM_MARKER_ID) {
-      this.selectCustomPlace();
-      return;
-    }
     this.selectBuilding(id);
   },
 
@@ -481,36 +448,17 @@ Page({
         selectedBuilding: null,
         selectedLandmarkId: "",
         selectedLandmark: null,
-        selectedCustomPlace: null,
         selectedTarget: target,
-        annotating: false,
         targetPicking: false,
-        targetPickingHover: "",
         pendingTargetPoint: null,
         hintText: "",
-        hintError: false,
       },
       target.id,
     );
   },
 
-  selectCustomPlace() {
-    const place = this.data.customPlaces[0];
-    if (!place) return;
-    this.applyState(
-      {
-        selectedBuilding: null,
-        selectedLandmarkId: "",
-        selectedLandmark: null,
-        selectedTarget: null,
-        selectedCustomPlace: place,
-      },
-      CUSTOM_MARKER_ID,
-    );
-  },
-
   // 选中参考地标（校门 / 运动场 / 水体）：地图居中放大、显示经贸红高亮 pin 与地标信息卡，
-  // 同时收起楼栋/自定义点/目标卡片，并关闭搜索面板（若正从搜索结果进入）
+  // 同时收起楼栋/目标卡片，并关闭搜索面板（若正从搜索结果进入）
   selectLandmark(id, options) {
     const spot = LANDMARKS.find((item) => item.id === id);
     if (!spot) return;
@@ -520,14 +468,10 @@ Page({
       selectedLandmarkId: spot.id,
       selectedLandmark: landmarkCardFor(spot),
       selectedBuilding: null,
-      selectedCustomPlace: null,
       selectedTarget: null,
       targetPicking: false,
-      targetPickingHover: "",
       pendingTargetPoint: null,
       hintText: "",
-      hintError: false,
-      annotating: false,
     };
     if (opts.focus !== false) {
       patch.latitude = spot.latitude;
@@ -535,12 +479,6 @@ Page({
       patch.scale = CAMPUS.focusScale;
     }
     this.applyState(patch, 0);
-  },
-
-  // 点击底部楼栋标签：地图居中并放大到该楼栋
-  onBuildingTap(e) {
-    const id = Number(e.currentTarget.dataset.id);
-    this.selectBuilding(id, true);
   },
 
   // 底部地标快捷入口：data-id 为 "gate" 时定位到学校大门（参考地标卡片），为数字楼栋 id 时定位并展示楼栋卡片
@@ -564,7 +502,6 @@ Page({
       selectedBuilding: building,
       selectedLandmarkId: "",
       selectedLandmark: null,
-      selectedCustomPlace: null,
       selectedTarget: null,
       // 检索时点选地点：顺手收起搜索面板（保留退场动画节点）
       searchOpen: false,
@@ -763,45 +700,21 @@ Page({
         selectedBuilding: null,
         selectedLandmarkId: "",
         selectedLandmark: null,
-        selectedCustomPlace: null,
         selectedTarget: null,
       },
       0,
     );
   },
 
-  // 标注入口：功能开启后切换标注模式，并显示或收起提示条
-  onToggleAnnotate() {
-    if (!this.data.customMarkerEnabled) return;
-    const annotating = !this.data.annotating;
-    const patch = {
-      annotating,
-      hintText: annotating ? ANNOTATE_HINT : "",
-      hintError: false,
-      selectedBuilding: null,
-      selectedLandmarkId: "",
-      selectedLandmark: null,
-    };
-    if (annotating) {
-      // 与长按选点模式互斥
-      this.clearPressTimer();
-      patch.targetPicking = false;
-      patch.pendingTargetPoint = null;
-    }
-    this.setData(patch);
-  },
-
-  // 目标入口：切换长按选点模式（与点击地图标注模式互斥）
+  // 目标入口：切换长按选点模式
   onToggleTargetPicking() {
     if (!this.data.longPressTargetEnabled) return;
     if (this.data.targetPicking) {
       this.clearPressTimer();
       this.setData({
         targetPicking: false,
-        targetPickingHover: "",
         pendingTargetPoint: null,
         hintText: "",
-        hintError: false,
       });
       return;
     }
@@ -809,15 +722,11 @@ Page({
     this.applyState(
       {
         targetPicking: true,
-        targetPickingHover: "nav-btn-active",
-        annotating: false,
         pendingTargetPoint: null,
         hintText: PICK_TARGET_HINT,
-        hintError: false,
         selectedBuilding: null,
         selectedLandmarkId: "",
         selectedLandmark: null,
-        selectedCustomPlace: null,
         selectedTarget: null,
       },
       0,
@@ -907,7 +816,6 @@ Page({
             this.setData({
               pendingTargetPoint: { latitude, longitude },
               hintText: PICK_TARGET_HINT,
-              hintError: false,
             });
           },
           fail: () => {
@@ -938,13 +846,10 @@ Page({
         targets,
         pendingTargetPoint: null,
         targetPicking: false,
-        targetPickingHover: "",
         hintText: "",
-        hintError: false,
         selectedBuilding: null,
         selectedLandmarkId: "",
         selectedLandmark: null,
-        selectedCustomPlace: null,
         selectedTarget: target,
       },
       target.id,
@@ -958,9 +863,7 @@ Page({
     this.setData({
       pendingTargetPoint: null,
       targetPicking: false,
-      targetPickingHover: "",
       hintText: "",
-      hintError: false,
     });
   },
 
@@ -977,60 +880,6 @@ Page({
       },
       0,
     );
-  },
-
-  // 标注模式下点击地图：在地图上任意位置创建或移动自定义点
-  onMapTap(e) {
-    if (!this.data.annotating) return;
-    const detail = (e && e.detail) || {};
-    const latitude = Number(detail.latitude);
-    const longitude = Number(detail.longitude);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
-    const place = createCustomPlace({ latitude, longitude });
-    if (!place) return;
-    this.applyState(
-      {
-        customPlaces: [place],
-        selectedBuilding: null,
-        selectedLandmarkId: "",
-        selectedLandmark: null,
-        selectedTarget: null,
-        selectedCustomPlace: place,
-        hintText: ANNOTATE_HINT,
-        hintError: false,
-      },
-      CUSTOM_MARKER_ID,
-    );
-  },
-
-  // 清除当前自定义标注，并退出标注模式
-  onClearCustomPlace() {
-    this.applyState(
-      {
-        customPlaces: [],
-        selectedCustomPlace: null,
-        annotating: false,
-        hintText: "",
-        hintError: false,
-      },
-      0,
-    );
-  },
-
-  onZoomIn() {
-    this.changeScale(1);
-  },
-
-  onZoomOut() {
-    this.changeScale(-1);
-  },
-
-  changeScale(delta) {
-    const scale = Math.min(
-      CAMPUS.maxScale,
-      Math.max(CAMPUS.minScale, this.data.scale + delta),
-    );
-    this.setData({ scale });
   },
 
   // ===== 底部导航：首页 / 探索（独立页面） / 我的（底部抽屉） =====
@@ -1085,17 +934,14 @@ Page({
         selectedBuilding: null,
         selectedLandmarkId: "",
         selectedLandmark: null,
-        selectedCustomPlace: null,
         selectedTarget: null,
         searchOpen: false,
         searchFocus: false,
         searchKeyword: "",
         searchResults: [],
         targetPicking: false,
-        targetPickingHover: "",
         pendingTargetPoint: null,
         hintText: "",
-        hintError: false,
       },
       0,
     );
@@ -1152,13 +998,10 @@ Page({
         selectedBuilding: null,
         selectedLandmarkId: "",
         selectedLandmark: null,
-        selectedCustomPlace: null,
         selectedTarget: null,
         targetPicking: false,
-        targetPickingHover: "",
         pendingTargetPoint: null,
         hintText: "",
-        hintError: false,
       },
       0,
     );

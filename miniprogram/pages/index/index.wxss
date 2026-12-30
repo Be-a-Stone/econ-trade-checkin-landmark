@@ -194,15 +194,6 @@ page {
   color: var(--zj-text-1);
 }
 
-.hint-bar-error .hint-dot {
-  background: var(--zj-danger);
-  box-shadow: 0 0 0 6rpx rgba(229, 72, 77, 0.14);
-}
-
-.hint-bar-error .hint-text {
-  color: var(--zj-danger-deep);
-}
-
 /* ========== 悬浮信息卡（暖白大圆角卡片 + 顶部品牌渐变彩条） ========== */
 /* 位置内联计算：index.js 按面板实测高度把卡片顶到面板上方（见 .info-card 的 style 绑定），
    这里只保留无 JS 时的回退值 */
@@ -242,10 +233,6 @@ page {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-.info-card-custom::before {
-  background: linear-gradient(90deg, #ffd65a 0%, #ff8a3d 50%, #e8631a 100%);
 }
 
 .info-card-target::before {
@@ -389,7 +376,6 @@ page {
   gap: 16rpx;
 }
 
-.custom-clear-btn,
 .target-delete-btn {
   min-width: 152rpx;
   height: 58rpx;
@@ -404,12 +390,6 @@ page {
   box-sizing: border-box;
 }
 
-.custom-clear-btn {
-  background: linear-gradient(135deg, #ff6240 0%, #d9251f 70%, #b81e19 100%);
-  color: #ffffff;
-  box-shadow: 0 8rpx 18rpx rgba(217, 37, 31, 0.3);
-}
-
 .target-delete-btn {
   background: var(--zj-red-tint);
   color: var(--zj-red);
@@ -421,7 +401,6 @@ page {
   transform: scale(0.97);
 }
 
-.custom-clear-btn,
 .target-delete-btn,
 .target-sheet-btn,
 .mine-login-btn,

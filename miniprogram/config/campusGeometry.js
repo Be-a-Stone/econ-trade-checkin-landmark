@@ -110,8 +110,10 @@ const GREEN_HOLES = [
   [[120.383232,30.317553],[120.383259,30.317558],[120.383302,30.31753],[120.383345,30.31753],[120.383361,30.317516],[120.383361,30.31746],[120.383302,30.317437],[120.383286,30.317479],[120.383222,30.317525]],
 ];
 
-// 面图层：实测微信 <map> 的 polygons zIndex 数值越小越靠上（与 CSS 相反），
-// 因此 zIndex 从大到小依次对应 校园底色 → 运动场 → 楼栋 → 水系 → 湖心岛 的压盖顺序。
+// 面图层：本配置约定 zIndex 数值越小越靠上（开发者工具中 <map> polygons 的实测顺序，与 CSS 相反），
+// 因此 zIndex 从大到小依次对应 校园底色 → 绿地 → 运动场 → 楼栋 → 水系 → 湖心岛 的压盖顺序。
+// 注意：真机原生地图 SDK 为“数值越大越靠上”，utils/map.js 的 buildOverlay 会在真机上自动反转 zIndex，
+// 这里只需保持“底色最大、上层最小”的约定，不要按真机顺序改这些数值。
 const OVERLAY_AREAS = [
   // 校园用地底色
   { fillColor: "#dceaf0ff", strokeColor: "#dceaf0ff", strokeWidth: 1, zIndex: 50, rings: LAND },
@@ -137,7 +139,7 @@ const OVERLAY_AREAS = [
   { fillColor: "#dceaf0ff", strokeColor: "#dceaf0ff", strokeWidth: 1, zIndex: 9, rings: ISLANDS },
 ];
 
-// 线图层（同高德：白色路面 + 极细描边，整体比之前细一档）；zIndex 同样越小越在上：主干 > 支路
+// 线图层（同高德：白色路面 + 极细描边，整体比之前细一档）；zIndex 同样越小越在上：主干 > 支路（真机由 buildOverlay 反转）
 const OVERLAY_ROADS = [
   { color: "#ffffffff", borderColor: "#dbe1e6ff", borderWidth: 1, width: 4, zIndex: 1, lines: ROAD_MAIN },
   { color: "#ffffffff", borderColor: "#e0e6ebff", borderWidth: 0.5, width: 2.5, zIndex: 2, lines: ROAD_SERVICE },
