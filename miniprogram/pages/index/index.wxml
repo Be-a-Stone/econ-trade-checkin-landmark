@@ -28,12 +28,6 @@
   <van-notify id="van-notify" />
   <van-dialog id="van-dialog" />
 
-  <!-- 左上角小胶囊搜索入口：点击后展开全宽搜索面板，按名称/官方楼名/拼音查找校内地点并定位 -->
-  <view class="search-entry" hover-class="search-entry-hover" hover-stay-time="80" bindtap="onOpenSearch">
-    <image class="search-entry-icon" src="/images/map/ui/search.png" mode="aspectFit" />
-    <text class="search-entry-text">搜索校内地点</text>
-  </view>
-
   <!-- 长按选点模式下的透明触控层：仅 targetPicking 为真时渲染，不拦截时地图交互保持不变 -->
   <view
     wx:if="{{targetPicking}}"
@@ -45,7 +39,7 @@
   ></view>
 
   <!-- 右下角独立圆形悬浮按钮：长按选点（feature flag 控制）+ 定位到“我的位置” + 2D/3D 视角切换；3D 下另有视角回正 -->
-  <view class="map-ctl-stack">
+  <view wx:if="{{activeNav === 'home'}}" class="map-ctl-stack">
     <view
       wx:if="{{longPressTargetEnabled}}"
       class="nav-btn {{targetPicking ? 'nav-btn-on' : ''}}"
@@ -74,13 +68,13 @@
   </view>
 
   <!-- 顶部提示条：长按选点进行中小红点会呼吸扩散，提示等待用户在地图上长按 -->
-  <view wx:if="{{targetPicking || hintText}}" class="hint-bar">
+  <view wx:if="{{activeNav === 'home' && (targetPicking || hintText)}}" class="hint-bar">
     <view class="hint-dot {{targetPicking ? 'hint-dot-live' : ''}}"></view>
     <text class="hint-text">{{hintText}}</text>
   </view>
 
   <!-- 楼栋信息卡 -->
-  <view class="info-card" style="{{cardLiftStyle}}" wx:if="{{selectedBuilding}}">
+  <view class="info-card" style="{{cardLiftStyle}}" wx:if="{{activeNav === 'home' && selectedBuilding}}">
     <view class="info-head">
       <image class="info-avatar" src="/images/map/landmark/{{selectedBuilding.icon}}.png" mode="aspectFit" />
       <view class="info-title">{{selectedBuilding.name}}</view>
@@ -93,7 +87,7 @@
   </view>
 
   <!-- 参考地标信息卡（校门 / 运动场 / 水体，由搜索或底部“大门”入口触发） -->
-  <view class="info-card info-card-landmark" style="{{cardLiftStyle}}" wx:if="{{selectedLandmark}}">
+  <view class="info-card info-card-landmark" style="{{cardLiftStyle}}" wx:if="{{activeNav === 'home' && selectedLandmark}}">
     <view class="info-head">
       <image class="info-avatar" src="{{selectedLandmark.icon}}" mode="aspectFit" />
       <view class="info-title">{{selectedLandmark.name}}</view>
@@ -106,7 +100,7 @@
   </view>
 
   <!-- 目标信息卡 -->
-  <view class="info-card info-card-target" style="{{cardLiftStyle}}" wx:if="{{selectedTarget}}">
+  <view class="info-card info-card-target" style="{{cardLiftStyle}}" wx:if="{{activeNav === 'home' && selectedTarget}}">
     <view class="info-head">
       <image class="info-avatar" src="/images/map/marker-target.png" mode="aspectFit" />
       <view class="info-title">{{selectedTarget.name}}</view>
@@ -122,7 +116,7 @@
   </view>
 
   <!-- 底部面板：品牌条 + 校园地标快捷入口 + 底部导航 -->
-  <view class="home-panel" id="homePanel">
+  <view wx:if="{{activeNav === 'home'}}" class="home-panel" id="homePanel">
     <view class="brand-strip">
       <image class="brand-emblem" src="/images/brand/emblem.png" mode="aspectFit" />
       <view class="brand-meta">
@@ -179,9 +173,102 @@
       </view>
     </view>
 
-    <!-- 液态玻璃底部导航：.nav-lens 为浮起的玻璃透镜（JS 通过 --nav-lens-index 控制平移），
-         标签层 z-index 在透镜之上；按住左右拖动可预览并松手切换，轻点走原有 onNavTap -->
-    <view class="bottom-nav {{navDragging ? 'nav-dragging' : ''}} {{navSettling ? 'nav-settling' : ''}}">
+  </view>
+
+  <!-- 页内探索视图（原 pages/explore 合并进首页）：盖在地图之上，底部液态玻璃导航保持不动 -->
+  <view class="explore-view" wx:if="{{activeNav === 'explore'}}">
+    <!-- 顶部品牌头图 -->
+    <view class="explore-hero">
+      <image class="explore-hero-mark" src="/images/brand/emblem-white.png" mode="aspectFit" />
+      <view class="explore-hero-row">
+        <view class="explore-hero-pill"><view class="explore-hero-dot"></view>ZJIET · EXPLORE</view>
+      </view>
+      <text class="explore-title">发现经贸好风景</text>
+      <text class="explore-sub">校园风景照 · 拍照上传后在这里展示</text>
+      <view class="explore-chips">
+        <scroll-view class="chip-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+          <view class="chip-row">
+            <view
+              wx:for="{{exploreCategories}}"
+              wx:key="key"
+              class="chip {{activeCategory === item.key ? 'chip-active' : ''}}"
+              hover-class="chip-hover"
+              hover-stay-time="80"
+              data-key="{{item.key}}"
+              bindtap="onCategoryTap"
+            >{{item.label}}</view>
+          </view>
+        </scroll-view>
+      </view>
+    </view>
+
+    <!-- 两列照片卡片流 -->
+    <scroll-view class="explore-body" scroll-y="{{true}}" bindscroll="onBodyScroll">
+      <view class="explore-count">
+        <text class="explore-count-title">{{activeCategoryLabel}}</text>
+        <text class="explore-count-num">{{slots.length}} 个机位</text>
+      </view>
+      <view class="photo-grid">
+        <view class="photo-card" wx:for="{{slots}}" wx:key="id">
+          <view class="photo-thumb" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
+            <image
+              wx:if="{{item.cover}}"
+              class="photo-thumb-img"
+              src="{{item.cover}}"
+              mode="aspectFill"
+              data-id="{{item.id}}"
+              binderror="onThumbError"
+            />
+            <image wx:else class="photo-thumb-img" src="{{item.thumb}}" mode="aspectFill" />
+            <view class="photo-tag">{{item.categoryLabel}}</view>
+            <view wx:if="{{item.hasPhotos}}" class="photo-count-badge">{{item.photoCount}} 张</view>
+            <view wx:if="{{item.cover}}" class="photo-reupload" hover-class="photo-reupload-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
+              <image class="photo-reupload-icon" src="/images/map/ui/camera-white.png" mode="aspectFit" />
+              <text>继续上传</text>
+            </view>
+          </view>
+          <view class="photo-card-body">
+            <text class="photo-card-title">{{item.title}}</text>
+            <view class="photo-card-meta">
+              <text class="photo-card-area">{{item.area}}</text>
+              <text class="photo-card-status {{item.hasPhotos ? 'photo-card-status-on' : ''}}">{{item.statusText}}</text>
+            </view>
+            <view
+              class="photo-upload-btn {{item.hasPhotos ? 'photo-upload-btn-ghost' : ''}}"
+              hover-class="photo-upload-btn-hover"
+              hover-stay-time="80"
+              data-id="{{item.id}}"
+              bindtap="onOpenUpload"
+            >
+              <image class="photo-upload-btn-icon" src="{{item.hasPhotos ? '/images/map/ui/camera-red.png' : '/images/map/ui/camera-white.png'}}" mode="aspectFit" />
+              <text>{{item.hasPhotos ? '继续上传照片' : '拍照上传'}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view class="explore-end">
+        <view class="explore-end-line"></view>
+        <text>更多校园风景照即将上传</text>
+        <view class="explore-end-line explore-end-line-r"></view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 底部液态玻璃停靠栏（始终保留）：左侧“我的”独立圆形按钮 + 中间液态玻璃胶囊（首页 / 探索）+ 右侧独立圆形搜索按钮 -->
+  <view class="nav-dock">
+    <view
+      class="dock-btn mine-btn {{mineActive ? 'is-active' : ''}}"
+      hover-class="dock-btn-hover"
+      hover-stay-time="80"
+      aria-label="我的"
+      data-nav="mine"
+      bindtap="onNavTap"
+    >
+      <image class="dock-btn-icon" src="{{mineActive ? '/images/map/ui/nav-mine-on.png' : '/images/map/ui/nav-mine-off.png'}}" mode="aspectFit" />
+      <view class="nav-badge">年报</view>
+    </view>
+
+    <view class="bottom-nav {{activeNav === 'explore' && navCompact ? 'nav-compact' : ''}} {{navDragging ? 'nav-dragging' : ''}} {{navSettling ? 'nav-settling' : ''}}">
       <view class="nav-track" style="--nav-lens-index: {{navLensIndex}};">
         <view class="nav-lens" aria-hidden="true"></view>
         <view
@@ -200,7 +287,7 @@
           <text class="nav-label">首页</text>
         </view>
         <view
-          class="nav-item {{navLensIndex === 1 ? 'is-active' : ''}}"
+          class="nav-item {{navActive.explore}} {{navLensIndex === 1 ? 'is-active' : ''}} {{navPressedIndex === 1 && !navDragging ? 'is-pressed' : ''}}"
           hover-class="nav-item-hover"
           hover-stay-time="80"
           data-nav="explore"
@@ -214,25 +301,69 @@
           <view class="nav-icon"><image class="nav-img" src="{{activeNav === 'explore' ? '/images/map/ui/nav-explore-on.png' : '/images/map/ui/nav-explore-off.png'}}" mode="aspectFit" /></view>
           <text class="nav-label">探索</text>
         </view>
-        <view
-          class="nav-item {{navActive.mine}} {{navLensIndex === 2 ? 'is-active' : ''}} {{navPressedIndex === 2 && !navDragging ? 'is-pressed' : ''}}"
-          hover-class="nav-item-hover"
-          hover-stay-time="80"
-          data-nav="mine"
-          data-index="2"
-          bindtouchstart="navTouchStart"
-          bindtouchmove="navTouchMove"
-          bindtouchend="navTouchEnd"
-          bindtouchcancel="navTouchCancel"
-          bindtap="onNavTap"
-        >
-          <view class="nav-icon"><image class="nav-img" src="{{activeNav === 'mine' ? '/images/map/ui/nav-mine-on.png' : '/images/map/ui/nav-mine-off.png'}}" mode="aspectFit" /></view>
-          <text class="nav-label">我的</text>
-          <view class="nav-badge">年报</view>
-        </view>
       </view>
     </view>
+
+    <view
+      class="dock-btn search-btn"
+      hover-class="dock-btn-hover"
+      hover-stay-time="80"
+      aria-label="搜索校内地点"
+      bindtap="onOpenSearch"
+    >
+      <image class="dock-btn-icon" src="/images/map/ui/search.png" mode="aspectFit" />
+    </view>
   </view>
+
+  <!-- 探索视图的照片上传弹层（van-popup + van-uploader），仅探索视图内可用 -->
+  <van-popup
+    show="{{exploreUploadOpen}}"
+    position="bottom"
+    round="{{true}}"
+    close-on-click-overlay="{{true}}"
+    z-index="200"
+    duration="{{320}}"
+    custom-style="--popup-round-border-radius: 40rpx;"
+    overlay-style="background-color: rgba(20, 22, 26, 0.46);"
+    bind:close="onCloseUpload"
+  >
+    <view class="upload-panel">
+      <view class="upload-panel-handle"></view>
+      <view class="upload-panel-head">
+        <image class="upload-panel-tag" src="{{uploadTagIcon}}" mode="aspectFit" />
+        <view class="upload-panel-meta">
+          <text class="upload-panel-title">{{uploadSpotTitle}}</text>
+          <text class="upload-panel-sub">{{uploadSpotCategoryLabel}} · {{uploadSpotArea}}</text>
+        </view>
+        <view class="upload-panel-close" hover-class="upload-panel-close-hover" hover-stay-time="80" bindtap="onCloseUpload">
+          <view class="upload-panel-close-face"></view>
+        </view>
+      </view>
+      <view class="upload-panel-body">
+        <van-uploader
+          class="upload-van"
+          file-list="{{uploadList}}"
+          max-count="{{maxPhotoCount}}"
+          max-size="{{maxPhotoSize}}"
+          multiple="{{true}}"
+          accept="image"
+          preview-size="92"
+          upload-text="拍照 / 选图"
+          image-fit="aspectFill"
+          bind:after-read="onUploaderAfterRead"
+          bind:delete="onUploaderDelete"
+          bind:oversize="onUploaderOversize"
+          bind:error="onUploaderError"
+        />
+        <view wx:if="{{!uploadList.length}}" class="upload-empty">
+          <image class="upload-empty-icon" src="/images/map/ui/camera-empty.png" mode="aspectFit" />
+          <text class="upload-empty-text">还没有照片，点击左上角相机拍照或从相册选择</text>
+        </view>
+      </view>
+      <view class="upload-panel-tip">每个机位最多 {{maxPhotoCount}} 张，单张不超过 10MB；照片目前保存在本机</view>
+      <view class="upload-panel-done" hover-class="btn-hover" hover-stay-time="80" bindtap="onCloseUpload">完成（已选 {{uploadList.length}} 张）</view>
+    </view>
+  </van-popup>
 
   <!-- 搜索面板：van-search 输入 + 结果列表（结果与地图 marker / 底部宫格联动高亮） -->
   <view class="search-layer" wx:if="{{searchOpen || searchClosing}}">
@@ -308,7 +439,7 @@
   </view>
 
   <!-- 我的抽屉：微信账号登录（未登录也可正常使用全部功能） -->
-  <view class="sheet-layer" wx:if="{{activeNav === 'mine' || sheetClosing}}" catchtouchmove="noop">
+  <view class="sheet-layer" wx:if="{{sheetOpen || sheetClosing}}" catchtouchmove="noop">
     <view class="sheet-mask {{sheetClosing ? 'sheet-mask-out' : ''}}" catchtap="onCloseSheet"></view>
     <view class="drawer drawer-mine {{sheetClosing ? 'drawer-out' : ''}}" catchtap="noop">
       <view class="drawer-handle" hover-class="drawer-handle-hover" catchtap="onCloseSheet"></view>

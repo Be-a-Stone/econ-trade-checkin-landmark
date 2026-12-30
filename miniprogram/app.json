@@ -1,10 +1,9 @@
 {
   "pages": [
-    "pages/index/index",
-    "pages/explore/explore"
+    "pages/index/index"
   ],
   "window": {
-    "backgroundColor": "#F2F8FF",
+    "backgroundColor": "#F5F6F7",
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTitleText": "浙经贸拍照地图",

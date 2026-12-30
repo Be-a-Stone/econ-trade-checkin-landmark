@@ -13,7 +13,18 @@ const {
 const feedback = require("../../utils/feedback");
 const { searchPlaces, listPlaces, searchSuggestions, landmarkIcon } = require("../../utils/placeSearch");
 const { isFeatureEnabled } = require("../../config/features");
+const { EXPLORE_CATEGORIES, EXPLORE_SPOTS } = require("../../config/explore");
 const { navIndex, createNavState, navGestures } = require("../../utils/navGlass");
+const {
+  MAX_PHOTO_COUNT,
+  MAX_PHOTO_SIZE,
+  UPLOAD_TAG_ICONS,
+  categoryLabel,
+  loadStoredPhotos,
+  saveStoredPhotos,
+  normalizePicked,
+  slotsFor,
+} = require("../../utils/exploreStore");
 const {
   createTarget,
   buildTargetMarkers,
@@ -73,28 +84,30 @@ const USER_LOCATION_ICON = "/images/map/location-dot.png";
 const USER_LOCATION_HALO_ICON = "/images/map/location-halo.png";
 const USER_LOCATION_DOT_SIZE = 22;
 const USER_LOCATION_HALO_SIZE = 60;
-// 底部面板（两行地标宫格 + 底部导航）高度（rpx，与 index.wxss 的 --home-h 保持一致）。
-// 地图中心点会被偏移到面板上方可见区域的中点，避免“我的位置”蓝点被面板遮挡。
-const HOME_PANEL_HEIGHT_RPX = 760;
+// 底部面板（品牌条 + 两行地标宫格，含底部停靠栏留白）高度估算（rpx，与 index.wxss 的 --home-h 保持一致）。
+// 运行时以实测值为准；地图中心点会被偏移到面板上方可见区域的中点，避免“我的位置”蓝点被面板遮挡。
+const HOME_PANEL_HEIGHT_RPX = 530;
 
 const USER_STORAGE_KEY = "photoMapUser";
 
-// 生成底部导航的激活样式类（首页只可能是 home 或 mine 抽屉）
-function navActiveFor(nav) {
+// 生成底部导航 / 侧边入口的激活样式类：home / explore 是页内视图；“我的”是左侧独立按钮（抽屉打开时高亮）
+function navActiveFor(view, mineActive) {
   return {
-    home: nav === "home" ? "nav-item-active" : "",
-    mine: nav === "mine" ? "nav-item-active" : "",
+    home: view === "home" ? "nav-item-active" : "",
+    explore: view === "explore" ? "nav-item-active" : "",
+    mine: mineActive ? "nav-item-active" : "",
   };
 }
 
-// 底部导航走液态玻璃透镜：激活态改用 navActive（与拖动预览索引联动），旧的 nav-item-active 类名保留兼容
-function setNavActive(nav, extra) {
+// 页内视图切换（home | explore）：同步激活态、玻璃透镜索引与“我的”按钮高亮
+function viewState(view, extra) {
   return Object.assign(
     {
-      activeNav: nav,
-      navActive: navActiveFor(nav),
-      navLensIndex: navIndex(nav),
+      activeNav: view,
+      navActive: navActiveFor(view, false),
+      navLensIndex: navIndex(view),
       navPressedIndex: -1,
+      mineActive: false,
     },
     extra || {},
   );
@@ -188,14 +201,32 @@ Page({
     pendingTargetPoint: null,
     targets: [],
     selectedTarget: null,
-    // 底部导航当前激活项：home | mine；explore 是独立页面 pages/explore/explore，点它直接跳转
+    // 底部导航当前页内视图：home（地图）| explore（探索）；“我的”是左侧独立抽屉入口，不再切换视图
     activeNav: "home",
-    // “我的”抽屉退场过渡：activeNav 先回到 home，sheetClosing 维持节点挂载播放收起动画
+    // “我的”抽屉：mineActive 控制打开态与按钮高亮；sheetClosing 维持退场动画节点
+    mineActive: false,
+    sheetOpen: false,
     sheetClosing: false,
     // 导航项激活样式类（预先算好，模板里只做取值）
-    navActive: { home: "nav-item-active", mine: "" },
-    // 液态玻璃导航：透镜索引（0/1/2）、拖动中、按住预亮索引、切换触发计数（驱动透镜滑动动画）
+    navActive: { home: "nav-item-active", explore: "", mine: "" },
+    // 液态玻璃导航：透镜索引（0 首页 / 1 探索）、拖动中、按住预亮索引
     ...createNavState("home"),
+    // ===== 页内探索视图（原 pages/explore 合并进首页）=====
+    exploreCategories: EXPLORE_CATEGORIES,
+    activeCategory: "all",
+    activeCategoryLabel: "全部机位",
+    slots: [],
+    exploreUploadOpen: false,
+    uploadSpotId: 0,
+    uploadSpotTitle: "",
+    uploadSpotArea: "",
+    uploadSpotCategoryLabel: "",
+    uploadTagIcon: UPLOAD_TAG_ICONS.building,
+    uploadList: [],
+    maxPhotoCount: MAX_PHOTO_COUNT,
+    maxPhotoSize: MAX_PHOTO_SIZE,
+    // 探索列表向下滚动时底部导航收起为仅图标（向上滚动恢复）
+    navCompact: false,
     // 微信账号登录态（默认未登录，不影响地图与其他功能使用）
     loggedIn: false,
     nickName: "",
@@ -215,6 +246,9 @@ Page({
       },
       0,
     );
+    // 探索视图：读取本地已上传照片缓存，生成机位卡片数据
+    this.photoStore = loadStoredPhotos();
+    this.setData({ slots: slotsFor(this.data.activeCategory, this.photoStore) });
   },
 
   onReady() {
@@ -228,6 +262,8 @@ Page({
   // 大字号模式下文字换行会让面板变高，固定常量会把信息卡压在面板下面，这里以实测值为准。
   measureHomePanel() {
     if (typeof this.createSelectorQuery !== "function") return;
+    // 探索视图中地图面板已卸载，跳过测量（组件重新挂载后再测）
+    if (this.data.activeNav !== "home") return;
     const query = this.createSelectorQuery();
     query
       .select("#homePanel")
@@ -239,7 +275,7 @@ Page({
         if (panelRpx <= 0 || panelRpx === this.homePanelHeightRpx) return;
         this.homePanelHeightRpx = panelRpx;
         this.homePanelHeightPx = height;
-        // 信息卡底边 = 面板实测高度 + 108rpx（与 index.wxss 中 .info-card 的偏移一致）
+        // 信息卡底边 = 面板实测高度（含底部停靠栏留白）+ 108rpx（与 index.wxss 中 .info-card 的偏移一致）
         const cardLiftStyle =
           "bottom: calc(" + panelRpx + "rpx + 108rpx + env(safe-area-inset-bottom));";
         this.setData({ cardLiftStyle });
@@ -329,6 +365,7 @@ Page({
 
   onHide() {
     this.clearPressTimer();
+    this.navTouchCancel();
   },
 
   onUnload() {
@@ -340,6 +377,8 @@ Page({
     this.sheetCloseTimer = null;
     if (this._navSettleTimer) clearTimeout(this._navSettleTimer);
     this._navSettleTimer = null;
+    if (this._measurePanelTimer) clearTimeout(this._measurePanelTimer);
+    this._measurePanelTimer = null;
   },
 
   // 当前选中的参考地标在大地图上的高亮红 pin（没有选中时返回空数组）
@@ -911,29 +950,63 @@ Page({
 
   // 手势松手确定的导航目标（由 navGlass 的 navTouchEnd 调用）
   navCommit(nav) {
-    if (nav === "home") {
-      this.setData(setNavActive("home"));
-      this.navPulseSettle();
-      return;
-    }
-    if (nav === "explore") {
-      this.openExplorePage();
+    if (nav === "home" || nav === "explore") {
+      if (this.data.activeNav === nav) {
+        // 已在当前视图：透镜弹回原位
+        this.navPulseSettle();
+        return;
+      }
+      this.switchView(nav);
       return;
     }
     if (nav !== "mine") return;
     this.openMineSheet();
   },
 
-  // 探索：跳转到独立的探索页（高德“探索”同款整页，而不是从底部弹出的抽屉）
-  openExplorePage() {
+  // 页内视图切换：地图 <-> 探索（不再 wx.navigateTo 跳独立页面，底部液态玻璃导航保持不动）
+  switchView(view) {
     this.clearPressTimer();
-    this.setData(setNavActive("home"));
-    wx.navigateTo({
-      url: "/pages/explore/explore",
-      fail: () => {
-        feedback.toast(this, "探索页打开失败，请重试", "error");
-      },
+    const patch = Object.assign(viewState(view), {
+      // 切视图时清掉地图侧临时态（卡片 / 搜索 / 长按选点），回到地图时干净显示
+      selectedBuilding: null,
+      selectedLandmarkId: "",
+      selectedLandmark: null,
+      selectedTarget: null,
+      searchOpen: false,
+      searchFocus: false,
+      searchKeyword: "",
+      searchResults: [],
+      targetPicking: false,
+      pendingTargetPoint: null,
+      hintText: "",
+      // 探索视图的滚动收起只在探索内生效，切换时复位
+      navCompact: false,
     });
+    // 离开探索时关闭正在进行的上传弹层
+    if (view !== "explore" && this.data.exploreUploadOpen) {
+      patch.exploreUploadOpen = false;
+      patch.uploadList = [];
+    }
+    this.applyState(patch, 0);
+    if (view === "explore") {
+      // 探索视图首次进入时确保卡片与本地缓存同步
+      if (!this.photoStore) this.photoStore = loadStoredPhotos();
+      const slots = slotsFor(this.data.activeCategory, this.photoStore);
+      this.lastScrollTop = 0;
+      this.lastScrollDir = "";
+      this.scrollAcc = 0;
+      this.setData({ slots });
+    } else {
+      // 回到地图视图：等 #homePanel 节点重新挂载后实测面板高度，刷新信息卡与中心点偏移
+      if (this._measurePanelTimer) clearTimeout(this._measurePanelTimer);
+      this._measurePanelTimer = setTimeout(() => {
+        this._measurePanelTimer = null;
+        if (this.data.activeNav !== "home") return;
+        this.measureHomePanel();
+        this.measureNavTrack();
+      }, 60);
+    }
+    this.navPulseSettle();
   },
 
   // 抽屉收起后保留 240ms 的退场动画节点（与 wxss 的 drawer-out 时长一致）
@@ -945,37 +1018,168 @@ Page({
     }, 240);
   },
 
-  // 打开“我的”抽屉（探索页点“我的”返回地图页后也会调用这里）
+  // 打开“我的”抽屉：左侧独立圆形入口，不改变当前页内视图（地图 / 探索）
   openMineSheet() {
     this.clearPressTimer();
     if (this.sheetCloseTimer) {
       clearTimeout(this.sheetCloseTimer);
       this.sheetCloseTimer = null;
     }
-    // 打开抽屉时收起可能存在的卡片 / 选点模式，避免层叠遮挡
-    this.applyState(
-      {
-        ...setNavActive("mine", { sheetClosing: false }),
-        selectedBuilding: null,
-        selectedLandmarkId: "",
-        selectedLandmark: null,
-        selectedTarget: null,
-        searchOpen: false,
-        searchFocus: false,
-        searchKeyword: "",
-        searchResults: [],
-        targetPicking: false,
-        pendingTargetPoint: null,
-        hintText: "",
-      },
-      0,
-    );
+    // 打开抽屉时收起可能存在的卡片 / 选点模式 / 搜索 / 上传弹层，避免层叠遮挡
+    const patch = {
+      mineActive: true,
+      sheetOpen: true,
+      sheetClosing: false,
+      navActive: navActiveFor(this.data.activeNav, true),
+      selectedBuilding: null,
+      selectedLandmarkId: "",
+      selectedLandmark: null,
+      selectedTarget: null,
+      searchOpen: false,
+      searchFocus: false,
+      searchKeyword: "",
+      searchResults: [],
+      targetPicking: false,
+      pendingTargetPoint: null,
+      hintText: "",
+      exploreUploadOpen: false,
+      uploadList: [],
+    };
+    this.applyState(patch, 0);
+    this.navPulseSettle();
   },
 
   onCloseSheet() {
-    if (this.data.activeNav !== "mine" && !this.data.sheetClosing) return;
-    this.setData(setNavActive("home", { sheetClosing: true }));
+    if (!this.data.mineActive && !this.data.sheetClosing) return;
+    this.setData({
+      mineActive: false,
+      sheetOpen: false,
+      sheetClosing: true,
+      navActive: navActiveFor(this.data.activeNav, false),
+    });
     this.scheduleSheetClose();
+  },
+
+  // ===== 页内探索视图（原 pages/explore 的分类筛选、照片画廊、上传弹层逻辑） =====
+  // 取某个机位已上传的照片列表（容错：页面未走 onLoad 时从本地缓存补读）
+  photosOf(id) {
+    if (!this.photoStore) this.photoStore = loadStoredPhotos();
+    return Array.isArray(this.photoStore[id]) ? this.photoStore[id] : [];
+  },
+
+  // 照片列表变化后：写回本地缓存，并同步上传弹层的 file-list 与卡片流
+  syncPhotos() {
+    const store = this.photoStore || {};
+    saveStoredPhotos(store);
+    this.setData({
+      uploadList: this.photosOf(this.data.uploadSpotId).map((item) => ({ ...item })),
+      slots: slotsFor(this.data.activeCategory, store),
+    });
+  },
+
+  onCategoryTap(e) {
+    const key = String((e && e.currentTarget && e.currentTarget.dataset.key) || "all");
+    if (key === this.data.activeCategory) return;
+    if (!this.photoStore) this.photoStore = loadStoredPhotos();
+    this.setData({
+      activeCategory: key,
+      activeCategoryLabel: key === "all" ? "全部机位" : categoryLabel(key),
+      slots: slotsFor(key, this.photoStore),
+    });
+  },
+
+  // 点卡片上的“上传照片 / 继续上传”或已上传的封面图：打开该机位的上传弹层
+  onOpenUpload(e) {
+    const id = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id);
+    const spot = EXPLORE_SPOTS.find((item) => item.id === id);
+    if (!spot) return;
+    this.setData({
+      exploreUploadOpen: true,
+      uploadSpotId: spot.id,
+      uploadSpotTitle: spot.title,
+      uploadSpotArea: spot.area,
+      uploadSpotCategoryLabel: categoryLabel(spot.category),
+      uploadTagIcon: UPLOAD_TAG_ICONS[spot.category] || UPLOAD_TAG_ICONS.building,
+      uploadList: this.photosOf(spot.id).map((item) => ({ ...item })),
+    });
+  },
+
+  onCloseUpload() {
+    this.setData({ exploreUploadOpen: false, uploadList: [] });
+  },
+
+  // van-uploader 选图 / 拍照完成：追加到当前机位（最多 maxPhotoCount 张）
+  onUploaderAfterRead(e) {
+    const id = this.data.uploadSpotId;
+    if (!id) return;
+    const files = normalizePicked(e && e.detail && e.detail.file);
+    if (!files.length) return;
+    if (!this.photoStore) this.photoStore = loadStoredPhotos();
+    const existing = this.photosOf(id);
+    const room = Math.max(0, MAX_PHOTO_COUNT - existing.length);
+    const added = files.slice(0, room);
+    if (!added.length) {
+      feedback.toast(this, `每个机位最多 ${MAX_PHOTO_COUNT} 张，请先删除部分照片`, "warning");
+      return;
+    }
+    this.photoStore[id] = existing.concat(added);
+    this.syncPhotos();
+    feedback.toast(this, `已添加 ${added.length} 张照片到「${this.data.uploadSpotTitle}」`, "success");
+  },
+
+  // van-uploader 点缩略图右上角删除
+  onUploaderDelete(e) {
+    const index = Number(e && e.detail && e.detail.index);
+    const store = this.photoStore || (this.photoStore = loadStoredPhotos());
+    const existing = this.photosOf(this.data.uploadSpotId).slice();
+    if (!Number.isInteger(index) || index < 0 || index >= existing.length) return;
+    existing.splice(index, 1);
+    store[this.data.uploadSpotId] = existing;
+    this.syncPhotos();
+  },
+
+  // 选到超过 maxPhotoSize 的图片：van-uploader 不会触发 after-read，这里给出提示
+  onUploaderOversize() {
+    feedback.toast(this, "图片超过 10MB，请选择更小的照片", "warning");
+  },
+
+  // 选择照片失败（用户主动取消不打扰）
+  onUploaderError(e) {
+    const msg = String(e && e.detail && e.detail.errMsg || "");
+    if (/cancel/i.test(msg)) return;
+    feedback.toast(this, "选择照片失败，请重试", "error");
+  },
+
+  // 卡片封面临时文件失效（如重启小程序后 tempFilePath 过期）：清掉该机位照片，回到“待上传”
+  onThumbError(e) {
+    const id = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id);
+    if (!id) return;
+    const store = this.photoStore || (this.photoStore = loadStoredPhotos());
+    if (!Array.isArray(store[id]) || !store[id].length) return;
+    delete store[id];
+    saveStoredPhotos(store);
+    this.setData({ slots: slotsFor(this.data.activeCategory, store) });
+  },
+
+  // 列表滚动方向判定：向下滚动累计超过阈值 → 导航收起为仅图标；向上滚动 → 恢复图文
+  // （与 GlassTabBar 的 collapseOnScroll 行为一致）
+  onBodyScroll(e) {
+    const top = Number(e && e.detail && e.detail.scrollTop) || 0;
+    const last = typeof this.lastScrollTop === "number" ? this.lastScrollTop : top;
+    const delta = top - last;
+    this.lastScrollTop = top;
+    if (Math.abs(delta) < 6) return;
+    const direction = delta > 0 ? "down" : "up";
+    if (this.lastScrollDir !== direction) {
+      this.lastScrollDir = direction;
+      this.scrollAcc = 0;
+    }
+    this.scrollAcc = (this.scrollAcc || 0) + Math.abs(delta);
+    if (direction === "down" && !this.data.navCompact && this.scrollAcc > 28) {
+      this.setData({ navCompact: true });
+    } else if (direction === "up" && this.data.navCompact && this.scrollAcc > 14) {
+      this.setData({ navCompact: false });
+    }
   },
 
   // 微信登录：调用 wx.login 获取登录凭证；云开发 / 后端接入前先以本地登录态演示，

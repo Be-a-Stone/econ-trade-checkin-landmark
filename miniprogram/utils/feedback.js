@@ -26,15 +26,15 @@ function fallbackToast(title) {
   }
 }
 
-// Vant Notify 的主题色（与液态玻璃设计令牌 --lg-* 对应）
+// Vant Notify 的主题色（与液态玻璃 · 中性白设计令牌 --lg-* 对应：主色为深墨，语义色保留）
 const NOTIFY_STYLE = {
   success: { type: "success", color: "#ffffff", background: "#1f9d5c" },
   error: { type: "danger", color: "#ffffff", background: "#e5484d" },
   warning: { type: "warning", color: "#ffffff", background: "#f59e0b" },
-  info: { type: "primary", color: "#ffffff", background: "#0f1e33" },
+  info: { type: "primary", color: "#ffffff", background: "#1c1d21" },
 };
-const DIALOG_ACCENT = "#0270f5";
-const DIALOG_CANCEL = "#4f6078";
+const DIALOG_ACCENT = "#1c1d21";
+const DIALOG_CANCEL = "#55585e";
 
 // 轻提示：type ∈ success | error | warning | info；默认 info
 function toast(page, message, type) {

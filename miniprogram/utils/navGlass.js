@@ -1,6 +1,7 @@
 // 液态玻璃底部导航的手势与几何计算（纯逻辑 + 可复用的 Page 手势方法）
 // 参考 @thegw/liquidglass-vue GlassTabBar：按住拖动预览、松手切换；轻点仍由原有 bindtap 处理。
-const NAV_ORDER = ["home", "explore", "mine"];
+// 底部导航胶囊轨道内只有“首页 / 探索”两个主视图标签；“我的”在左侧独立圆形按钮上，不参与轨道拖动。
+const NAV_ORDER = ["home", "explore"];
 // 手指移动超过该像素才视为拖动（避免轻点/轻微抖动误触发）
 const DRAG_START_PX = 8;
 // 拖动切换后短暂屏蔽 tap，避免松手时合成 tap 触发第二次导航
@@ -31,13 +32,13 @@ function resolveDrop(startIndex, preview, dragging) {
 }
 
 // 由 .nav-track 实测宽度（px）换算单个标签宽度；测量失败时按屏宽估算
-// 注意：.nav-track 自身 padding 为 0，实测宽度即轨道内容宽度，直接三等分（透镜宽度同为 1/3）
+// 注意：.nav-track 自身 padding 为 0，实测宽度即轨道内容宽度，直接按标签数等分（透镜宽度同为一个标签宽）
 function navItemWidthFromTrack(trackWidth, windowWidth) {
   const width = windowWidth > 0 ? windowWidth : 375;
   const measured = trackWidth > 0 ? trackWidth / NAV_ORDER.length : 0;
   if (measured > 0) return measured;
-  // 首帧测量前的兜底：屏宽减去胶囊左右外边距（约 40rpx）与内边距（24rpx）
-  const padding = (64 * width) / 750;
+  // 首帧测量前的兜底：屏宽减去面板左右内边距（48rpx）、两侧圆形按钮（2×88rpx）、间距（2×16rpx）与胶囊内边距（24rpx）
+  const padding = (48 + 176 + 32 + 24) * width / 750;
   return Math.max(40, (width - padding) / NAV_ORDER.length);
 }
 
@@ -54,7 +55,7 @@ function currentWindowWidth() {
   }
 }
 
-// 页面接入导航所需的最小状态：玻璃透镜索引 + 拖动中标志
+// 页面接入导航所需的最小状态：玻璃透镜索引（0 首页 / 1 探索）+ 拖动中标志
 function createNavState(nav) {
   const index = navIndex(nav);
   return {

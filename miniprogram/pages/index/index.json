@@ -3,6 +3,8 @@
   "usingComponents": {
     "van-search": "/components/vant/search/index",
     "van-dialog": "/components/vant/dialog/index",
-    "van-notify": "/components/vant/notify/index"
+    "van-notify": "/components/vant/notify/index",
+    "van-uploader": "/components/vant/uploader/index",
+    "van-popup": "/components/vant/popup/index"
   }
 }

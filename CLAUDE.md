@@ -5,9 +5,12 @@
 ## 项目概览与结构
 
 - 项目：微信小程序“浙经贸拍照地图”（浙江经贸职业技术学院），基于原生 `<map>` 组件实现校园 2D/3D 地图。
-- 现有功能：
-  - 地图主页 `pages/index`：楼栋 pin 与常驻地名注记、高德风矢量叠加层（`campusGeometry.js`）、点击标记/底部宫格/搜索定位放大、楼栋与参考地标信息卡、地点搜索（别名/拼音首字母）、左上角小胶囊搜索入口（展开为全宽搜索面板）、右下角三个独立圆形悬浮按钮（长按选点、定位、2D/3D 切换）与 3D 下的“回正”按钮、2D/3D 视角切换（`is3D` 控制 `enable-3D`/`enable-overlooking`/`enable-rotate`/`show-compass` 与受控 `rotate`/`skew`，3D 下隐藏注记并过滤平面楼栋轮廓层，另有“全部地标”复位）、`wx.getLocation` 用户定位蓝点、长按新建/删除目标点（`longPressTarget` 开关，默认开）、底部导航与“我的”抽屉（微信登录为本地 `wx.login` 演示态）、统一反馈 `feedback.js`。
-  - 探索页 `pages/explore`：分类画廊 + `van-uploader` 选图/拍照上传，照片仅存本地临时路径（`explorePhotosV1` 缓存），**未接入云存储/后端**。
+- 现有功能（均在唯一页面 `pages/index` 内）：
+  - 地图视图：楼栋 pin 与常驻地名注记、高德风矢量叠加层（`campusGeometry.js`）、点击标记/底部宫格/搜索定位放大、楼栋与参考地标信息卡、地点搜索（别名/拼音首字母）、2D/3D 视角切换（`is3D` 控制 `enable-3D`/`enable-overlooking`/`enable-rotate`/`show-compass` 与受控 `rotate`/`skew`，3D 下隐藏注记并过滤平面楼栋轮廓层，另有“回正”按钮与“全部地标”复位）、`wx.getLocation` 用户定位蓝点、长按新建/删除目标点（`longPressTarget` 开关，默认开）。
+  - 页内探索视图（`activeNav === 'explore'`，原 `pages/explore` 已合并入首页并删除独立页面）：分类筛选 + 照片画廊 + `van-uploader` 选图/拍照上传（`van-popup` 弹层），数据工具在 `utils/exploreStore.js`，照片仅存本地临时路径（`explorePhotosV1` 缓存），**未接入云存储/后端**。
+  - 底部液态玻璃停靠栏 `.nav-dock`（始终保留）：左侧独立圆形“我的”按钮（打开抽屉，`mineActive`/`sheetOpen`/`sheetClosing`，带“年报”角标）；中间玻璃胶囊 `.bottom-nav` 只含“首页 / 探索”两个视图标签（`.nav-lens` 透镜宽 50%，`navLensIndex` 0/1），支持按住拖动预览、松手切换（`utils/navGlass.js`）；右侧独立圆形搜索按钮（`onOpenSearch` 展开 `.search-layer` 全宽搜索面板）；探索列表下滑时胶囊收起为仅图标（`navCompact`）。
+  - 其他：底部导航与“我的”抽屉（微信登录为本地 `wx.login` 演示态）、统一反馈 `feedback.js`。
+- 默认主题为白色 / 中性白（强调色深墨 `#1c1d21`，浅灰表面与中性阴影，语义色红/绿/橙保留）；`--lg-*` 令牌定义在 `pages/index/index.wxss` 的 `page` 选择器。
 - 尚未实现：拍照地点推荐数据与算法、打卡签到、云开发（`app.js` 未调用 `wx.cloud.init`，`cloudfunctions/quickstartFunctions` 为模板残留）、真实登录换取 openid、目标点/照片的持久化、网络请求。
 - 页面不再限制地图可拖动范围（原 `enforceBounds` 已移除，`MAP_BOUNDS` 仅作校园范围描述常量）；原自定义标注（`onToggleAnnotate`/`onMapTap` 等）与旧缩放处理函数（`onZoomIn`/`onZoomOut`/`changeScale`）已清理，模板也不再绑定 `onMapTap`。
 
@@ -18,19 +21,20 @@ miniprogram/
 │   ├── campus.js                  # CAMPUS（中心点、缩放参数）、BUILDINGS（楼栋）、LANDMARKS（参考地标）、MAP_BOUNDS
 │   ├── campusGeometry.js          # 矢量叠加层轮廓；OVERLAY_AREAS 中楼栋层带 layer: "buildings"，3D 下过滤
 │   ├── mapLabels.js               # 常驻地名注记
-│   ├── explore.js                 # 探索页分类与机位占位清单
+│   ├── explore.js                 # 探索视图分类与机位占位清单
 │   └── features.js                # FEATURE_FLAGS 功能开关
 ├── utils/
 │   ├── map.js                     # buildMarkers / buildLandmarkMarker / buildLabelMarkers / buildOverlay（含轮廓规整）
 │   ├── placeSearch.js             # 本地搜索索引
 │   ├── targets.js                 # 长按目标点（含坐标校验 isWithinBounds）
+│   ├── navGlass.js                # 液态玻璃导航手势与几何（NAV_ORDER = home/explore，拖动预览/落位判定）
+│   ├── exploreStore.js            # 页内探索视图数据（照片缓存、机位卡片、上传归一化）
 │   ├── scaleBar.js                # 米/像素换算
 │   └── feedback.js                # 统一 toast/confirm
 ├── components/vant/               # 本地引入的 vant-weapp 组件
 ├── images/                        # 品牌、地图 pin、注记、UI 图标
 └── pages/
-    ├── index/                     # 地图主页
-    └── explore/                   # 探索页
+    └── index/                     # 唯一页面（地图视图 + 页内探索视图 + 液态玻璃停靠栏 + 搜索面板 + 我的抽屉）
 cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环境、未被页面调用
 ```
 
@@ -68,7 +72,7 @@ cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环�
 ## 开发与验证要求
 
 - 修改后至少执行 JS 语法检查：对改动的 JS 文件运行 `node --check <file>`；如涉及配置/数据转换，可通过 `node` 做最小加载校验。
-- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、探索页上传；真机与开发者工具均需确认叠加层压盖顺序正确。
+- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、页内探索视图（分类/画廊/上传）、液态玻璃停靠栏（首页/探索拖动切换、左侧“我的”抽屉、右侧搜索按钮）；真机与开发者工具均需确认叠加层压盖顺序正确。
 - 改动完成后，明确说明涉及的文件与验证结果。
 - 除非用户明确要求，否则不要主动 `git commit` 或 `git push`。
 
@@ -79,3 +83,4 @@ cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环�
 - 当前版本已使用定位（`wx.getLocation`、`app.json` 已声明 `scope.userLocation` 与 `getLocation`）与本地选图（`wx.chooseMedia`），但未调用网络请求或云开发（照片仅本地临时路径），因此本地预览无需配置服务器域名；正式上线仍需自有 AppID、小程序备案、合适服务类目、《用户隐私保护指引》及用户信息/相册相关隐私声明等审核条件，并需现场复核楼栋坐标。
 - 若后续加入网络请求、云开发、云存储或真实登录，需同步补充合法域名、权限、`wx.cloud.init` 与 `app.json` 相关声明。
 - 3D 视角依赖原生 `<map>` 的 `enable-3D`/`enable-overlooking`/`enable-rotate`/`skew`/`rotate`（基础库 ≥ 2.5.0），无需高德 Key 或额外类目；高德仅用于制作静态轮廓/坐标数据。
+- 探索视图已合并进 `pages/index`（`app.json` 仅注册 `pages/index/index`）；其余功能均为单页内视图/弹层，勿再引入对 `pages/explore/explore` 的跳转。

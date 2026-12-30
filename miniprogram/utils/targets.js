@@ -26,10 +26,10 @@ const LONG_PRESS_DURATION = 500;
 const LONG_PRESS_MOVE_TOLERANCE = 10;
 const DEFAULT_MARKER_SIZE = 28;
 const ACTIVE_MARKER_SIZE = 36;
-// 液态玻璃视觉：目标点用深蓝气泡，选中态用液态玻璃主色亮蓝
+// 液态玻璃 · 中性白视觉：目标点用深灰气泡，选中态用深墨强调色
 const CALLOUT_COLOR = "#ffffff";
-const CALLOUT_IDLE_BG = "#0f4fa8";
-const CALLOUT_ACTIVE_BG = "#0270f5";
+const CALLOUT_IDLE_BG = "#3f4146";
+const CALLOUT_ACTIVE_BG = "#1c1d21";
 
 // 计算下一个可用的目标编号，避免删除后与已有目标 id 冲突
 function nextTargetSequence(targets) {

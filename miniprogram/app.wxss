@@ -1,4 +1,4 @@
 /**app.wxss**/
 page {
-  background-color: #f2f8ff;
+  background-color: #f5f6f7;
 }

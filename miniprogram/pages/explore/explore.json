@@ -1,9 +1,0 @@
-{
-  "navigationBarTitleText": "探索",
-  "usingComponents": {
-    "van-uploader": "/components/vant/uploader/index",
-    "van-popup": "/components/vant/popup/index",
-    "van-dialog": "/components/vant/dialog/index",
-    "van-notify": "/components/vant/notify/index"
-  }
-}
