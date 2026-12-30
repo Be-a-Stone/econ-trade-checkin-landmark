@@ -1,34 +1,35 @@
 /**index.wxss**/
-/* 设计语言「经贸红 · 青春志」：
-   校徽红 #d9251f 为主色，搭配暖橙 / 金黄 / 青绿 / 蓝紫的青春多色渐变图标，
-   暖白底 + 大圆角卡片 + 柔和暖色投影；探索页与“我的”抽屉共用同一套设计令牌。 */
+/* 设计语言「液态玻璃 · 冰蓝」：
+   主色 #0270f5（与液态玻璃导航的 --bar-active 一致），搭配天蓝 / 冰青 / 青绿 / 蓝紫的冷色渐变图标，
+   冷白玻璃底 + 大圆角毛玻璃卡片 + 柔和冷色投影；探索页与“我的”抽屉共用同一套设计令牌。
+   令牌沿用 --lg-* 前缀（原 --zj-* 已统一替换）。 */
 page {
-  /* 品牌主色（取自校徽红） */
-  --zj-red: #d9251f;
-  --zj-red-press: #b81e19;
-  --zj-red-deep: #8f1512;
-  --zj-red-tint: #fff0ec;
-  --zj-orange: #ff8a3d;
-  --zj-gold: #ffb020;
-  --zj-green: #20ac62;
-  --zj-danger: #e5484d;
-  --zj-danger-deep: #c2282d;
-  --zj-badge: #ff3b30;
-  /* 中性色（带一点暖调，和红色更协调） */
-  --zj-text-1: #241a2b;
-  --zj-text-2: #5d5266;
-  --zj-text-3: #948897;
-  --zj-divider: rgba(36, 26, 43, 0.08);
-  --zj-press: #fbeee9;
-  --zj-fill: #f5efec;
-  --zj-handle: #e2d6d6;
-  --zj-shadow: 0 6rpx 20rpx rgba(120, 30, 25, 0.16);
-  --zj-shadow-card: 0 16rpx 44rpx rgba(120, 30, 25, 0.2);
-  --zj-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  /* 品牌主色（液态玻璃亮蓝） */
+  --lg-accent: #0270f5;
+  --lg-accent-press: #005fce;
+  --lg-accent-deep: #0046a8;
+  --lg-accent-tint: #e8f4ff;
+  --lg-orange: #35c2ff;
+  --lg-gold: #7dd3fc;
+  --lg-green: #20ac62;
+  --lg-danger: #e5484d;
+  --lg-danger-deep: #c2282d;
+  --lg-badge: #0270f5;
+  /* 中性色（冷调蓝灰，与亮蓝主色协调） */
+  --lg-text-1: #0f1e33;
+  --lg-text-2: #4f6078;
+  --lg-text-3: #8597ad;
+  --lg-divider: rgba(15, 30, 51, 0.08);
+  --lg-press: #e9f4ff;
+  --lg-fill: #eef5fd;
+  --lg-handle: #b8cbe0;
+  --lg-shadow: 0 6rpx 20rpx rgba(18, 52, 100, 0.16);
+  --lg-shadow-card: 0 16rpx 44rpx rgba(18, 52, 100, 0.2);
+  --lg-ease: cubic-bezier(0.23, 1, 0.32, 1);
   /* 动效令牌：UI 进入/按压反馈用强 ease-out（立刻起跑、柔和收尾）；
      抽屉 / 底部弹层用 iOS 式 ease-drawer（起步快、落位稳，可被再次触摸打断） */
-  --zj-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --zj-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --lg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --lg-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* 底部面板（品牌条 + 两行地标宫格 + 底部导航）估算高度（用于把信息卡、定位胶囊等顶到面板上方）；
      运行时 index.js 会实测面板高度，并把信息卡改为内联 bottom（大字号模式下更准） */
   --home-h: 760rpx;
@@ -39,7 +40,7 @@ page {
   width: 100%;
   height: 100vh;
   overflow: hidden;
-  background: #f3ebe4;
+  background: #e8f1fb;
 }
 
 .map {
@@ -70,7 +71,7 @@ page {
   flex-direction: column;
   align-items: center;
   gap: 20rpx;
-  animation: map-chip-in 0.4s 0.06s var(--zj-ease-out) backwards;
+  animation: map-chip-in 0.4s 0.06s var(--lg-ease-out) backwards;
 }
 
 /* 每个功能一个独立圆形按钮，自带毛玻璃底与阴影，不再共用一条胶囊 */
@@ -81,32 +82,32 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 253, 251, 0.92);
+  background: rgba(250, 253, 255, 0.92);
   -webkit-backdrop-filter: blur(24rpx) saturate(1.4);
   backdrop-filter: blur(24rpx) saturate(1.4);
-  box-shadow: var(--zj-shadow), inset 0 0 0 2rpx rgba(217, 37, 31, 0.08), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
-  transition: background-color 0.16s ease-out, color 0.16s ease-out, transform 0.18s var(--zj-ease-out);
+  box-shadow: var(--lg-shadow), inset 0 0 0 2rpx rgba(2, 112, 245, 0.08), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  transition: background-color 0.16s ease-out, color 0.16s ease-out, transform 0.18s var(--lg-ease-out);
 }
 
 .nav-btn-hover {
-  background: var(--zj-press);
+  background: var(--lg-press);
   transform: scale(0.94);
 }
 
-/* 长按选点 / 3D 激活态：经贸红渐变底 + 白色图标或文字 */
+/* 长按选点 / 3D 激活态：液态玻璃亮蓝渐变底 + 白色图标或文字 */
 .nav-btn-on {
-  background: linear-gradient(135deg, #ff6240 0%, #d9251f 60%, #b81e19 100%);
+  background: linear-gradient(135deg, #3b9dff 0%, #0270f5 60%, #005fce 100%);
 }
 
 .nav-btn-on.nav-btn-hover {
-  background: var(--zj-red-press);
+  background: var(--lg-accent-press);
 }
 
 .nav-btn-icon {
   width: 44rpx;
   height: 44rpx;
   display: block;
-  transition: transform 0.18s var(--zj-ease-out);
+  transition: transform 0.18s var(--lg-ease-out);
 }
 
 .nav-btn-hover .nav-btn-icon {
@@ -118,9 +119,9 @@ page {
   font-size: 28rpx;
   font-weight: 700;
   line-height: 1;
-  color: var(--zj-text-1);
+  color: var(--lg-text-1);
   letter-spacing: 0.5rpx;
-  transition: transform 0.18s var(--zj-ease-out), color 0.16s ease-out;
+  transition: transform 0.18s var(--lg-ease-out), color 0.16s ease-out;
 }
 
 .nav-btn-on .nav-btn-text {
@@ -143,11 +144,11 @@ page {
   gap: 14rpx;
   padding: 18rpx 24rpx;
   border-radius: 24rpx;
-  background: rgba(255, 253, 251, 0.92);
+  background: rgba(250, 253, 255, 0.92);
   -webkit-backdrop-filter: blur(24rpx) saturate(1.4);
   backdrop-filter: blur(24rpx) saturate(1.4);
-  box-shadow: var(--zj-shadow), inset 0 0 0 2rpx rgba(217, 37, 31, 0.08), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
-  animation: hint-in 0.24s var(--zj-ease-out) both;
+  box-shadow: var(--lg-shadow), inset 0 0 0 2rpx rgba(2, 112, 245, 0.08), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  animation: hint-in 0.24s var(--lg-ease-out) both;
 }
 
 @keyframes hint-in {
@@ -166,8 +167,8 @@ page {
   width: 14rpx;
   height: 14rpx;
   border-radius: 50%;
-  background: var(--zj-red);
-  box-shadow: 0 0 0 6rpx rgba(217, 37, 31, 0.14);
+  background: var(--lg-accent);
+  box-shadow: 0 0 0 6rpx rgba(2, 112, 245, 0.14);
 }
 
 /* 长按选点进行中：小红点呼吸扩散，提示“正在等待你在地图上长按” */
@@ -177,13 +178,13 @@ page {
 
 @keyframes hint-dot-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(217, 37, 31, 0.34);
+    box-shadow: 0 0 0 0 rgba(2, 112, 245, 0.34);
   }
   70% {
-    box-shadow: 0 0 0 16rpx rgba(217, 37, 31, 0);
+    box-shadow: 0 0 0 16rpx rgba(2, 112, 245, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(217, 37, 31, 0);
+    box-shadow: 0 0 0 0 rgba(2, 112, 245, 0);
   }
 }
 
@@ -191,10 +192,10 @@ page {
   flex: 1;
   font-size: 25rpx;
   line-height: 1.5;
-  color: var(--zj-text-1);
+  color: var(--lg-text-1);
 }
 
-/* ========== 悬浮信息卡（暖白大圆角卡片 + 顶部品牌渐变彩条） ========== */
+/* ========== 悬浮信息卡（冷白大圆角卡片 + 顶部品牌渐变彩条） ========== */
 /* 位置内联计算：index.js 按面板实测高度把卡片顶到面板上方（见 .info-card 的 style 绑定），
    这里只保留无 JS 时的回退值 */
 .info-card {
@@ -207,13 +208,13 @@ page {
   z-index: 12;
   padding: 26rpx 24rpx 20rpx;
   border-radius: 32rpx;
-  background: linear-gradient(180deg, #fffdfb 0%, #ffffff 46%);
+  background: linear-gradient(180deg, #fbfdff 0%, #ffffff 46%);
   overflow: hidden;
-  box-shadow: var(--zj-shadow-card), inset 0 2rpx 0 rgba(255, 255, 255, 0.85);
-  animation: card-in 0.26s var(--zj-ease-out) both;
+  box-shadow: var(--lg-shadow-card), inset 0 2rpx 0 rgba(255, 255, 255, 0.85);
+  animation: card-in 0.26s var(--lg-ease-out) both;
 }
 
-/* 顶部彩条：金黄 → 暖橙 → 经贸红 */
+/* 顶部彩条：冰青 → 天蓝 → 液态玻璃亮蓝 */
 .info-card::before {
   content: "";
   position: absolute;
@@ -221,7 +222,7 @@ page {
   top: 0;
   right: 0;
   height: 8rpx;
-  background: linear-gradient(90deg, #ffd65a 0%, #ff8a3d 34%, #d9251f 72%, #8f1512 100%);
+  background: linear-gradient(90deg, #a5e4ff 0%, #35c2ff 34%, #0270f5 72%, #0046a8 100%);
 }
 
 @keyframes card-in {
@@ -236,12 +237,12 @@ page {
 }
 
 .info-card-target::before {
-  background: linear-gradient(90deg, #ff6240 0%, #d9251f 55%, #8f1512 100%);
+  background: linear-gradient(90deg, #3b9dff 0%, #0270f5 55%, #0046a8 100%);
 }
 
-/* 参考地标信息卡：青绿 → 湖蓝 → 经贸红 */
+/* 参考地标信息卡：青绿 → 湖蓝 → 液态玻璃亮蓝 */
 .info-card-landmark::before {
-  background: linear-gradient(90deg, #12a38c 0%, #2f9bd6 38%, #d9251f 100%);
+  background: linear-gradient(90deg, #22c1e6 0%, #38bdf8 38%, #0270f5 100%);
 }
 
 .info-head {
@@ -255,7 +256,7 @@ page {
   width: 72rpx;
   height: 72rpx;
   display: block;
-  animation: info-avatar-in 0.34s 0.04s var(--zj-ease-out) backwards;
+  animation: info-avatar-in 0.34s 0.04s var(--lg-ease-out) backwards;
 }
 
 @keyframes info-avatar-in {
@@ -276,7 +277,7 @@ page {
   line-height: 1.3;
   font-weight: 700;
   letter-spacing: 1rpx;
-  color: var(--zj-text-1);
+  color: var(--lg-text-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -301,8 +302,8 @@ page {
   width: 44rpx;
   height: 44rpx;
   border-radius: 50%;
-  background: var(--zj-fill);
-  transition: background-color 0.16s ease-out, transform 0.16s var(--zj-ease-out);
+  background: var(--lg-fill);
+  transition: background-color 0.16s ease-out, transform 0.16s var(--lg-ease-out);
 }
 
 .info-close-face::before,
@@ -314,7 +315,7 @@ page {
   width: 20rpx;
   height: 4rpx;
   border-radius: 2rpx;
-  background: var(--zj-text-3);
+  background: var(--lg-text-3);
 }
 
 .info-close-face::before {
@@ -326,14 +327,14 @@ page {
 }
 
 .info-close-hover .info-close-face {
-  background: #eadfe0;
+  background: #d3e3f5;
   transform: scale(0.88);
 }
 
 /* 按下时叉号略收拢，让关闭反馈更“有手感” */
 .info-close-face::before,
 .info-close-face::after {
-  transition: transform 0.16s var(--zj-ease-out);
+  transition: transform 0.16s var(--lg-ease-out);
 }
 
 .info-close-hover .info-close-face::before {
@@ -348,7 +349,7 @@ page {
   margin-top: 12rpx;
   font-size: 24rpx;
   line-height: 1.55;
-  color: var(--zj-text-2);
+  color: var(--lg-text-2);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -358,10 +359,10 @@ page {
 .info-meta {
   margin-top: 12rpx;
   padding-top: 12rpx;
-  border-top: 2rpx dashed var(--zj-divider);
+  border-top: 2rpx dashed var(--lg-divider);
   font-size: 19rpx;
   line-height: 1.4;
-  color: var(--zj-text-3);
+  color: var(--lg-text-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -391,9 +392,9 @@ page {
 }
 
 .target-delete-btn {
-  background: var(--zj-red-tint);
-  color: var(--zj-red);
-  box-shadow: inset 0 0 0 2rpx rgba(217, 37, 31, 0.16);
+  background: var(--lg-accent-tint);
+  color: var(--lg-accent);
+  box-shadow: inset 0 0 0 2rpx rgba(2, 112, 245, 0.16);
 }
 
 .btn-hover {
@@ -405,7 +406,7 @@ page {
 .target-sheet-btn,
 .mine-login-btn,
 .mine-logout-btn {
-  transition: opacity 0.15s ease-out, transform 0.15s var(--zj-ease-out);
+  transition: opacity 0.15s ease-out, transform 0.15s var(--lg-ease-out);
   -webkit-user-select: none;
   user-select: none;
 }
@@ -431,10 +432,10 @@ page {
   padding: 0 24rpx 6rpx;
   padding-bottom: calc(6rpx + env(safe-area-inset-bottom));
   border-radius: 40rpx 40rpx 0 0;
-  background: linear-gradient(180deg, #fffdfb 0%, #fff7f1 100%);
-  box-shadow: 0 -10rpx 44rpx rgba(120, 30, 25, 0.12);
+  background: linear-gradient(180deg, #fbfdff 0%, #f1f8ff 100%);
+  box-shadow: 0 -10rpx 44rpx rgba(18, 52, 100, 0.12);
   box-sizing: border-box;
-  animation: home-panel-in 0.42s var(--zj-ease-drawer) backwards;
+  animation: home-panel-in 0.42s var(--lg-ease-drawer) backwards;
 }
 
 /* 首次进入地图页：底部面板从下轻托上来（只在节点创建时播放一次，不抢占交互） */
@@ -458,7 +459,7 @@ page {
   right: 0;
   height: 8rpx;
   border-radius: 40rpx 40rpx 0 0;
-  background: linear-gradient(90deg, #ffd65a 0%, #ff8a3d 26%, #d9251f 64%, #8f1512 100%);
+  background: linear-gradient(90deg, #a5e4ff 0%, #35c2ff 26%, #0270f5 64%, #0046a8 100%);
 }
 
 /* 品牌条：校徽 + 校名字样 + 校训标签 */
@@ -475,7 +476,7 @@ page {
   height: 72rpx;
   border-radius: 50%;
   background: #ffffff;
-  box-shadow: 0 6rpx 16rpx rgba(217, 37, 31, 0.2), inset 0 0 0 2rpx rgba(217, 37, 31, 0.12);
+  box-shadow: 0 6rpx 16rpx rgba(2, 112, 245, 0.2), inset 0 0 0 2rpx rgba(2, 112, 245, 0.12);
 }
 
 .brand-meta {
@@ -496,7 +497,7 @@ page {
   font-size: 19rpx;
   line-height: 1.2;
   letter-spacing: 1rpx;
-  color: var(--zj-text-3);
+  color: var(--lg-text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -506,13 +507,13 @@ page {
   flex-shrink: 0;
   padding: 10rpx 22rpx;
   border-radius: 999rpx;
-  background: linear-gradient(135deg, #ff6240 0%, #d9251f 70%, #b81e19 100%);
+  background: linear-gradient(135deg, #3b9dff 0%, #0270f5 70%, #005fce 100%);
   color: #ffffff;
   font-size: 22rpx;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 3rpx;
-  box-shadow: 0 8rpx 16rpx rgba(217, 37, 31, 0.26);
+  box-shadow: 0 8rpx 16rpx rgba(2, 112, 245, 0.26);
 }
 
 /* 10 宫格功能区（多色渐变圆角方块图标 + 白色 duotone 简笔） */
@@ -540,13 +541,13 @@ page {
   align-items: center;
   border-radius: 24rpx;
   box-sizing: border-box;
-  transition: background-color 0.16s ease-out, transform 0.18s var(--zj-ease-out);
+  transition: background-color 0.16s ease-out, transform 0.18s var(--lg-ease-out);
   -webkit-user-select: none;
   user-select: none;
 }
 
 .func-item-hover {
-  background: var(--zj-press);
+  background: var(--lg-press);
   transform: scale(0.96);
 }
 
@@ -554,7 +555,7 @@ page {
   width: 88rpx;
   height: 88rpx;
   display: block;
-  transition: transform 0.18s var(--zj-ease-out);
+  transition: transform 0.18s var(--lg-ease-out);
 }
 
 .func-item-hover .func-icon {
@@ -566,7 +567,7 @@ page {
   font-size: 24rpx;
   font-weight: 500;
   line-height: 1.25;
-  color: var(--zj-text-1);
+  color: var(--lg-text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -588,15 +589,15 @@ page {
   border-radius: 999rpx;
   background:
     radial-gradient(120% 110% at 12% 0%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.46) 34%, rgba(255, 255, 255, 0.1) 62%, rgba(255, 255, 255, 0) 78%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 247, 243, 0.44) 52%, rgba(255, 255, 255, 0.58) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(241, 248, 255, 0.44) 52%, rgba(255, 255, 255, 0.58) 100%);
   -webkit-backdrop-filter: blur(28rpx) saturate(1.8);
   backdrop-filter: blur(28rpx) saturate(1.8);
   border: 1rpx solid rgba(255, 255, 255, 0.82);
   box-shadow:
-    0 16rpx 40rpx rgba(120, 30, 25, 0.16),
-    0 2rpx 6rpx rgba(120, 30, 25, 0.06),
+    0 16rpx 40rpx rgba(18, 52, 100, 0.16),
+    0 2rpx 6rpx rgba(18, 52, 100, 0.06),
     inset 0 2rpx 2rpx rgba(255, 255, 255, 0.96),
-    inset 0 -4rpx 8rpx rgba(217, 37, 31, 0.07),
+    inset 0 -4rpx 8rpx rgba(2, 112, 245, 0.07),
     inset 0 0 0 2rpx rgba(255, 255, 255, 0.32);
   box-sizing: border-box;
 }
@@ -624,7 +625,7 @@ page {
   bottom: 2rpx;
   height: 34%;
   border-radius: 999rpx;
-  background: radial-gradient(60% 100% at 50% 100%, rgba(255, 182, 160, 0.22), rgba(255, 255, 255, 0) 72%);
+  background: radial-gradient(60% 100% at 50% 100%, rgba(140, 210, 255, 0.22), rgba(255, 255, 255, 0) 72%);
   pointer-events: none;
 }
 
@@ -638,7 +639,7 @@ page {
   gap: 4rpx;
   padding: 10rpx 0 8rpx;
   border-radius: 999rpx;
-  transition: opacity 0.16s ease-out, transform 0.16s var(--zj-ease-out), background-color 0.2s ease-out;
+  transition: opacity 0.16s ease-out, transform 0.16s var(--lg-ease-out), background-color 0.2s ease-out;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -654,7 +655,7 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.22s var(--zj-ease-out);
+  transition: transform 0.22s var(--lg-ease-out);
 }
 
 .nav-img {
@@ -665,22 +666,22 @@ page {
 
 .nav-label {
   font-size: 21rpx;
-  color: var(--zj-text-3);
+  color: var(--lg-text-3);
   line-height: 1.2;
   white-space: nowrap;
   transition: color 0.16s ease-out;
 }
 
-/* 激活项：浮起的液态玻璃透镜（透亮白底 + 内高光 + 柔和红晕） */
+/* 激活项：浮起的液态玻璃透镜（透亮白底 + 内高光 + 柔和蓝晕） */
 .nav-item-active {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 243, 238, 0.8) 52%, rgba(255, 255, 255, 0.88) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(232, 244, 255, 0.8) 52%, rgba(255, 255, 255, 0.88) 100%);
   box-shadow:
-    0 8rpx 20rpx rgba(217, 37, 31, 0.18),
-    0 1rpx 3rpx rgba(120, 30, 25, 0.1),
+    0 8rpx 20rpx rgba(2, 112, 245, 0.18),
+    0 1rpx 3rpx rgba(18, 52, 100, 0.1),
     inset 0 2rpx 2rpx rgba(255, 255, 255, 0.98),
-    inset 0 -3rpx 6rpx rgba(217, 37, 31, 0.1),
+    inset 0 -3rpx 6rpx rgba(2, 112, 245, 0.1),
     inset 0 0 0 1rpx rgba(255, 255, 255, 0.72);
-  animation: nav-lens-in 0.28s var(--zj-ease-out) both;
+  animation: nav-lens-in 0.28s var(--lg-ease-out) both;
 }
 
 /* 透镜顶部高光弧 */
@@ -701,7 +702,7 @@ page {
 }
 
 .nav-item-active .nav-label {
-  color: var(--zj-red);
+  color: var(--lg-accent);
   font-weight: 700;
 }
 
@@ -726,12 +727,12 @@ page {
   right: 16rpx;
   padding: 2rpx 12rpx;
   border-radius: 999rpx;
-  background: linear-gradient(135deg, #ff6240 0%, #d9251f 100%);
+  background: linear-gradient(135deg, #3b9dff 0%, #0270f5 100%);
   color: #ffffff;
   font-size: 18rpx;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 4rpx 10rpx rgba(217, 37, 31, 0.28);
+  box-shadow: 0 4rpx 10rpx rgba(2, 112, 245, 0.28);
 }
 
 /* ========== 底部快捷选项面板（长按新建目标确认） ========== */
@@ -745,7 +746,7 @@ page {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background: rgba(30, 16, 20, 0.5);
+  background: rgba(8, 20, 40, 0.5);
   animation: mask-in 0.22s ease-out both;
 }
 
@@ -763,8 +764,8 @@ page {
   padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
   border-radius: 40rpx 40rpx 0 0;
   background: #ffffff;
-  box-shadow: 0 -10rpx 40rpx rgba(120, 30, 25, 0.2), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
-  animation: sheet-in 0.34s var(--zj-ease-drawer) both;
+  box-shadow: 0 -10rpx 40rpx rgba(18, 52, 100, 0.2), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  animation: sheet-in 0.34s var(--lg-ease-drawer) both;
 }
 
 @keyframes sheet-in {
@@ -783,19 +784,19 @@ page {
   height: 8rpx;
   margin: 0 auto 28rpx;
   border-radius: 999rpx;
-  background: var(--zj-handle);
+  background: var(--lg-handle);
 }
 
 .target-sheet-title {
   font-size: 36rpx;
   font-weight: 700;
-  color: var(--zj-text-1);
+  color: var(--lg-text-1);
 }
 
 .target-sheet-coord {
   margin-top: 12rpx;
   font-size: 24rpx;
-  color: var(--zj-text-3);
+  color: var(--lg-text-3);
   font-variant-numeric: tabular-nums;
 }
 
@@ -819,14 +820,14 @@ page {
 }
 
 .target-sheet-cancel {
-  background: var(--zj-fill);
-  color: var(--zj-text-2);
+  background: var(--lg-fill);
+  color: var(--lg-text-2);
 }
 
 .target-sheet-confirm {
-  background: linear-gradient(135deg, #ff6240 0%, #d9251f 60%, #b81e19 100%);
+  background: linear-gradient(135deg, #3b9dff 0%, #0270f5 60%, #005fce 100%);
   color: #ffffff;
-  box-shadow: 0 10rpx 24rpx rgba(217, 37, 31, 0.32);
+  box-shadow: 0 10rpx 24rpx rgba(2, 112, 245, 0.32);
 }
 
 /* ========== 底部抽屉：“我的”（微信登录）。探索已是独立页面 pages/explore/explore ========== */
@@ -848,7 +849,7 @@ page {
   top: 0;
   right: 0;
   bottom: 0;
-  background: rgba(30, 16, 20, 0.5);
+  background: rgba(8, 20, 40, 0.5);
   animation: mask-in 0.22s ease-out both;
 }
 
@@ -861,8 +862,8 @@ page {
   padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
   border-radius: 40rpx 40rpx 0 0;
   background: #ffffff;
-  box-shadow: 0 -10rpx 40rpx rgba(120, 30, 25, 0.2), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
-  animation: drawer-in 0.36s var(--zj-ease-drawer) both;
+  box-shadow: 0 -10rpx 40rpx rgba(18, 52, 100, 0.2), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  animation: drawer-in 0.36s var(--lg-ease-drawer) both;
 }
 
 @keyframes drawer-in {
@@ -877,11 +878,11 @@ page {
 /* 抽屉退场：沿进场路径反向滑出，比进场更快更轻（退出 240ms < 进场 360ms），
    并同步淡出遮罩；结束后由 index.js 定时移除节点 */
 .sheet-mask-out {
-  animation: mask-out 0.2s var(--zj-ease-out) both;
+  animation: mask-out 0.2s var(--lg-ease-out) both;
 }
 
 .drawer-out {
-  animation: drawer-out 0.24s var(--zj-ease-out) both;
+  animation: drawer-out 0.24s var(--lg-ease-out) both;
   pointer-events: none;
 }
 
@@ -919,19 +920,19 @@ page {
   width: 72rpx;
   height: 8rpx;
   border-radius: 999rpx;
-  background: var(--zj-handle);
+  background: var(--lg-handle);
   transition: background-color 0.16s ease-out;
 }
 
 .drawer-handle-hover::before {
-  background: var(--zj-text-3);
+  background: var(--lg-text-3);
 }
 
 .drawer-mine {
   padding-bottom: calc(48rpx + env(safe-area-inset-bottom));
 }
 
-/* 我的：经贸红渐变身份卡（反白校徽 + 昵称） */
+/* 我的：液态玻璃亮蓝渐变身份卡（反白校徽 + 昵称） */
 .mine-hero {
   position: relative;
   display: flex;
@@ -940,8 +941,8 @@ page {
   padding: 32rpx 28rpx;
   border-radius: 32rpx;
   overflow: hidden;
-  background: linear-gradient(135deg, #ff6240 0%, #d9251f 52%, #8f1512 100%);
-  box-shadow: 0 14rpx 32rpx rgba(217, 37, 31, 0.28);
+  background: linear-gradient(135deg, #3b9dff 0%, #0270f5 52%, #0046a8 100%);
+  box-shadow: 0 14rpx 32rpx rgba(2, 112, 245, 0.28);
 }
 
 .mine-hero::before,
@@ -1026,21 +1027,21 @@ page {
 }
 
 .mine-login-btn {
-  background: linear-gradient(135deg, #ff6240 0%, #d9251f 60%, #b81e19 100%);
+  background: linear-gradient(135deg, #3b9dff 0%, #0270f5 60%, #005fce 100%);
   color: #ffffff;
-  box-shadow: 0 10rpx 24rpx rgba(217, 37, 31, 0.32);
+  box-shadow: 0 10rpx 24rpx rgba(2, 112, 245, 0.32);
 }
 
 .mine-logout-btn {
-  background: var(--zj-fill);
-  color: var(--zj-text-2);
+  background: var(--lg-fill);
+  color: var(--lg-text-2);
 }
 
 .mine-tip {
   margin-top: 20rpx;
   text-align: center;
   font-size: 22rpx;
-  color: var(--zj-text-3);
+  color: var(--lg-text-3);
 }
 
 /* ========== 左上角小胶囊搜索入口：点击后展开全宽搜索面板（.search-layer） ========== */
@@ -1055,20 +1056,20 @@ page {
   height: 64rpx;
   padding: 0 26rpx 0 20rpx;
   border-radius: 999rpx;
-  background: rgba(255, 253, 251, 0.9);
+  background: rgba(250, 253, 255, 0.9);
   -webkit-backdrop-filter: blur(24rpx) saturate(1.4);
   backdrop-filter: blur(24rpx) saturate(1.4);
-  box-shadow: var(--zj-shadow), inset 0 0 0 2rpx rgba(217, 37, 31, 0.1), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
+  box-shadow: var(--lg-shadow), inset 0 0 0 2rpx rgba(2, 112, 245, 0.1), inset 0 2rpx 0 rgba(255, 255, 255, 0.9);
   box-sizing: border-box;
   transform-origin: 0 50%;
-  transition: background-color 0.16s ease-out, transform 0.16s var(--zj-ease-out);
-  animation: map-chip-in 0.36s var(--zj-ease-out) backwards;
+  transition: background-color 0.16s ease-out, transform 0.16s var(--lg-ease-out);
+  animation: map-chip-in 0.36s var(--lg-ease-out) backwards;
   -webkit-user-select: none;
   user-select: none;
 }
 
 .search-entry-hover {
-  background: var(--zj-press);
+  background: var(--lg-press);
   transform: scale(0.96);
 }
 
@@ -1083,17 +1084,17 @@ page {
   font-size: 24rpx;
   line-height: 1.3;
   font-weight: 500;
-  color: var(--zj-text-2);
+  color: var(--lg-text-2);
   white-space: nowrap;
 }
 
 /* 底部宫格选中联动：与地图 marker / 搜索结果高亮一致 */
 .func-item-active {
-  background: var(--zj-red-tint);
+  background: var(--lg-accent-tint);
 }
 
 .func-item-active .func-label {
-  color: var(--zj-red);
+  color: var(--lg-accent);
   font-weight: 700;
 }
 
@@ -1116,7 +1117,7 @@ page {
   top: 0;
   right: 0;
   bottom: 0;
-  background: rgba(30, 16, 20, 0.46);
+  background: rgba(8, 20, 40, 0.46);
   animation: mask-in 0.22s ease-out both;
 }
 
@@ -1128,11 +1129,11 @@ page {
   margin-top: 20rpx;
   max-height: 78vh;
   border-radius: 0 0 40rpx 40rpx;
-  background: linear-gradient(180deg, #fffdfb 0%, #fff7f1 100%);
-  box-shadow: 0 18rpx 48rpx rgba(120, 30, 25, 0.24), inset 0 -2rpx 0 rgba(217, 37, 31, 0.06);
+  background: linear-gradient(180deg, #fbfdff 0%, #f1f8ff 100%);
+  box-shadow: 0 18rpx 48rpx rgba(18, 52, 100, 0.24), inset 0 -2rpx 0 rgba(2, 112, 245, 0.06);
   overflow: hidden;
   transform-origin: 50% 0;
-  animation: search-panel-in 0.3s var(--zj-ease-drawer) both;
+  animation: search-panel-in 0.3s var(--lg-ease-drawer) both;
 }
 
 @keyframes search-panel-in {
@@ -1148,12 +1149,12 @@ page {
 
 /* 搜索面板退场：沿原路向上收起并淡出（200ms < 进场 300ms），结束后由 index.js 定时移除节点 */
 .search-backdrop-out {
-  animation: mask-out 0.18s var(--zj-ease-out) both;
+  animation: mask-out 0.18s var(--lg-ease-out) both;
   pointer-events: none;
 }
 
 .search-panel-out {
-  animation: search-panel-out 0.2s var(--zj-ease-out) both;
+  animation: search-panel-out 0.2s var(--lg-ease-out) both;
   pointer-events: none;
 }
 
@@ -1174,16 +1175,16 @@ page {
   padding: 18rpx 12rpx 8rpx;
 }
 
-/* 覆盖 vant-search 的默认灰色/字号，融入暖白面板（vant 组件 addGlobalClass，页面样式可穿透） */
+/* 覆盖 vant-search 的默认灰色/字号，融入冷白玻璃面板（vant 组件 addGlobalClass，页面样式可穿透） */
 .search-van {
   --search-padding: 0;
   --search-background-color: transparent;
-  --search-content-background-color: #f5efec;
+  --search-content-background-color: #eef5fd;
   --search-input-height: 72rpx;
   --search-action-padding: 0 16rpx;
   --search-action-font-size: 28rpx;
-  --search-action-text-color: #d9251f;
-  --search-left-icon-color: #948897;
+  --search-action-text-color: #0270f5;
+  --search-left-icon-color: #8597ad;
 }
 
 .search-body {
@@ -1199,8 +1200,8 @@ page {
   font-size: 24rpx;
   font-weight: 700;
   letter-spacing: 1rpx;
-  color: var(--zj-text-3);
-  animation: search-row-in 0.26s var(--zj-ease-out) both;
+  color: var(--lg-text-3);
+  animation: search-row-in 0.26s var(--lg-ease-out) both;
 }
 
 .search-chips {
@@ -1214,18 +1215,18 @@ page {
   padding: 12rpx 26rpx;
   border-radius: 999rpx;
   background: #ffffff;
-  color: var(--zj-text-2);
+  color: var(--lg-text-2);
   font-size: 24rpx;
   line-height: 1.2;
-  box-shadow: inset 0 0 0 2rpx rgba(217, 37, 31, 0.12);
-  transition: background-color 0.16s ease-out, color 0.16s ease-out, transform 0.16s var(--zj-ease-out);
+  box-shadow: inset 0 0 0 2rpx rgba(2, 112, 245, 0.12);
+  transition: background-color 0.16s ease-out, color 0.16s ease-out, transform 0.16s var(--lg-ease-out);
   -webkit-user-select: none;
   user-select: none;
 }
 
 .search-chip-hover {
-  background: var(--zj-red-tint);
-  color: var(--zj-red);
+  background: var(--lg-accent-tint);
+  color: var(--lg-accent);
   transform: scale(0.96);
 }
 
@@ -1237,7 +1238,7 @@ page {
   margin: 0 20rpx;
   padding: 20rpx 20rpx;
   border-radius: 24rpx;
-  animation: search-row-in 0.26s var(--zj-ease-out) both;
+  animation: search-row-in 0.26s var(--lg-ease-out) both;
   transition: background-color 0.16s ease-out;
 }
 
@@ -1254,20 +1255,20 @@ page {
 }
 
 .search-item-hover {
-  background: var(--zj-press);
+  background: var(--lg-press);
 }
 
 .search-item-active {
-  background: var(--zj-red-tint);
+  background: var(--lg-accent-tint);
   /* 选中态只做背景/指示条过渡，不重播入场动画 */
   animation-name: none;
 }
 
 .search-item-active .search-item-name {
-  color: var(--zj-red);
+  color: var(--lg-accent);
 }
 
-/* 选中项左侧的红色指示条：从中间向上下展开，切换选择时更顺滑 */
+/* 选中项左侧的蓝色指示条：从中间向上下展开，切换选择时更顺滑 */
 .search-item::before {
   content: "";
   position: absolute;
@@ -1277,10 +1278,10 @@ page {
   height: 32rpx;
   margin-top: -16rpx;
   border-radius: 999rpx;
-  background: linear-gradient(180deg, #ff8a3d 0%, #d9251f 100%);
+  background: linear-gradient(180deg, #35c2ff 0%, #0270f5 100%);
   opacity: 0;
   transform: scaleY(0.4);
-  transition: opacity 0.18s ease-out, transform 0.2s var(--zj-ease-out);
+  transition: opacity 0.18s ease-out, transform 0.2s var(--lg-ease-out);
 }
 
 .search-item-active::before {
@@ -1307,7 +1308,7 @@ page {
   font-size: 29rpx;
   font-weight: 700;
   line-height: 1.3;
-  color: var(--zj-text-1);
+  color: var(--lg-text-1);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1316,7 +1317,7 @@ page {
 .search-item-sub {
   font-size: 22rpx;
   line-height: 1.3;
-  color: var(--zj-text-3);
+  color: var(--lg-text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1329,17 +1330,17 @@ page {
   display: inline-flex;
   align-items: center;
   border-radius: 999rpx;
-  background: var(--zj-red-tint);
-  color: var(--zj-red);
+  background: var(--lg-accent-tint);
+  color: var(--lg-accent);
   font-size: 22rpx;
   font-weight: 600;
   line-height: 1;
-  transition: background-color 0.16s ease-out, color 0.16s ease-out, transform 0.18s var(--zj-ease-out);
+  transition: background-color 0.16s ease-out, color 0.16s ease-out, transform 0.18s var(--lg-ease-out);
 }
 
 .search-item-hover .search-item-go,
 .search-item-active .search-item-go {
-  background: var(--zj-red);
+  background: var(--lg-accent);
   color: #ffffff;
   transform: scale(0.96);
 }
@@ -1350,7 +1351,7 @@ page {
   align-items: center;
   gap: 12rpx;
   padding: 64rpx 48rpx 72rpx;
-  animation: search-row-in 0.26s var(--zj-ease-out) both;
+  animation: search-row-in 0.26s var(--lg-ease-out) both;
 }
 
 .search-empty-icon {
@@ -1363,14 +1364,14 @@ page {
   font-size: 29rpx;
   font-weight: 700;
   line-height: 1.4;
-  color: var(--zj-text-1);
+  color: var(--lg-text-1);
   text-align: center;
 }
 
 .search-empty-sub {
   font-size: 23rpx;
   line-height: 1.5;
-  color: var(--zj-text-3);
+  color: var(--lg-text-3);
   text-align: center;
 }
 

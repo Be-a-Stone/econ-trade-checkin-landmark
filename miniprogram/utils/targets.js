@@ -26,10 +26,10 @@ const LONG_PRESS_DURATION = 500;
 const LONG_PRESS_MOVE_TOLERANCE = 10;
 const DEFAULT_MARKER_SIZE = 28;
 const ACTIVE_MARKER_SIZE = 36;
-// “经贸红”视觉：目标点用深红气泡（与目标 marker 的红系呼应），选中态用校徽红
+// 液态玻璃视觉：目标点用深蓝气泡，选中态用液态玻璃主色亮蓝
 const CALLOUT_COLOR = "#ffffff";
-const CALLOUT_IDLE_BG = "#8f1512";
-const CALLOUT_ACTIVE_BG = "#d9251f";
+const CALLOUT_IDLE_BG = "#0f4fa8";
+const CALLOUT_ACTIVE_BG = "#0270f5";
 
 // 计算下一个可用的目标编号，避免删除后与已有目标 id 冲突
 function nextTargetSequence(targets) {

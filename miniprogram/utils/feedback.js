@@ -26,13 +26,15 @@ function fallbackToast(title) {
   }
 }
 
-// Vant Notify 的主题色（与设计令牌 --zj-* 对应）
+// Vant Notify 的主题色（与液态玻璃设计令牌 --lg-* 对应）
 const NOTIFY_STYLE = {
   success: { type: "success", color: "#ffffff", background: "#1f9d5c" },
-  error: { type: "danger", color: "#ffffff", background: "#d9251f" },
-  warning: { type: "warning", color: "#ffffff", background: "#e8631a" },
-  info: { type: "primary", color: "#ffffff", background: "#33283a" },
+  error: { type: "danger", color: "#ffffff", background: "#e5484d" },
+  warning: { type: "warning", color: "#ffffff", background: "#f59e0b" },
+  info: { type: "primary", color: "#ffffff", background: "#0f1e33" },
 };
+const DIALOG_ACCENT = "#0270f5";
+const DIALOG_CANCEL = "#4f6078";
 
 // 轻提示：type ∈ success | error | warning | info；默认 info
 function toast(page, message, type) {
@@ -80,8 +82,8 @@ function confirm(page, options) {
         showCancelButton: opts.showCancelButton !== false,
         confirmButtonText: confirmText,
         cancelButtonText: cancelText,
-        confirmButtonColor: danger ? "#d9251f" : "#d9251f",
-        cancelButtonColor: "#5d5266",
+        confirmButtonColor: danger ? "#e5484d" : DIALOG_ACCENT,
+        cancelButtonColor: DIALOG_CANCEL,
         confirmButtonOpenType: "",
         asyncClose: false,
         closeOnClickOverlay: opts.closeOnClickOverlay !== false,
@@ -98,7 +100,7 @@ function confirm(page, options) {
         content: message,
         confirmText,
         cancelText,
-        confirmColor: "#d9251f",
+        confirmColor: DIALOG_ACCENT,
         success: (res) => resolve(!!(res && res.confirm)),
         fail: () => resolve(false),
       });

@@ -4,10 +4,10 @@
     "pages/explore/explore"
   ],
   "window": {
-    "backgroundColor": "#F6F6F6",
+    "backgroundColor": "#F2F8FF",
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#ffffff",
-    "navigationBarTitleText": "econ-trade-checkin-landmark",
+    "navigationBarTitleText": "浙经贸拍照地图",
     "navigationBarTextStyle": "black"
   },
   "sitemapLocation": "sitemap.json",

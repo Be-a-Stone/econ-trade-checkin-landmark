@@ -5,10 +5,10 @@ const DEFAULT_MARKER_SIZE = 34;
 const ACTIVE_MARKER_SIZE = 42;
 const PIN_ICON_DIR = "/images/map/pin/";
 const DEFAULT_PIN_ICON = "library";
-// “经贸红”视觉：选中态用校徽红高亮气泡，未选中态用暖白气泡深色字；气泡随缩放级别同比例放大
-const CALLOUT_IDLE_BG = "#ffffff";
-const CALLOUT_IDLE_COLOR = "#241a2b";
-const CALLOUT_ACTIVE_BG = "#d9251f";
+// 液态玻璃视觉：选中态用主色亮蓝高亮气泡，未选中态用冷白气泡深色字；气泡随缩放级别同比例放大
+const CALLOUT_IDLE_BG = "#f6fbff";
+const CALLOUT_IDLE_COLOR = "#0f1e33";
+const CALLOUT_ACTIVE_BG = "#0270f5";
 const CALLOUT_ACTIVE_COLOR = "#ffffff";
 // 常驻地名注记（道路/校门/运动场/水体/楼栋名）：透明底白描边文字图，以低 zIndex marker 叠加
 const LABEL_ICON_DIR = "/images/map/label/";
@@ -34,7 +34,7 @@ function calloutFor(building, active) {
     bgColor: active ? CALLOUT_ACTIVE_BG : CALLOUT_IDLE_BG,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: active ? CALLOUT_ACTIVE_BG : "rgba(120, 30, 25, 0.14)",
+    borderColor: active ? CALLOUT_ACTIVE_BG : "rgba(18, 52, 100, 0.14)",
     padding: 7,
     textAlign: "center",
     anchorX: 0,
