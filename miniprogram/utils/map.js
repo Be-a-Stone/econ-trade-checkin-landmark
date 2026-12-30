@@ -34,7 +34,7 @@ function calloutFor(building, active) {
     bgColor: active ? CALLOUT_ACTIVE_BG : CALLOUT_IDLE_BG,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: active ? CALLOUT_ACTIVE_BG : "rgba(23, 24, 26, 0.16)",
+    borderColor: active ? CALLOUT_ACTIVE_BG : "#17181a29",
     padding: 7,
     textAlign: "center",
     anchorX: 0,
@@ -311,18 +311,39 @@ function normalizePolylineWidth(width, fallback) {
   return Math.max(1, Math.round(value));
 }
 
-// 统一为 rgba/6 位 hex 之外也兼容 8 位 hex（#RRGGBBAA）→ 转成 rgba()，避免原生渲染层解析 8 位 hex 异常。
+// 原生 <map> 的 polygons/polyline 颜色只接受 6/8 位十六进制（#RRGGBBAA，后两位为 alpha）。
+// 真机原生地图 SDK 不解析 CSS 的 rgba()/rgb() 字符串：无法解析时会按默认(黑色)绘制，
+// 表现为整片校园被黑色多边形盖住（开发者工具模拟器容错较好，只会在真机复现）。
+// 因此这里统一把所有颜色（8 位 hex / 6 位 hex / rgb() / rgba()）归一化为 8 位 hex 字符串。
+function toHex2(value) {
+  const n = Math.max(0, Math.min(255, Math.round(Number(value) || 0)));
+  return (n < 16 ? "0" : "") + n.toString(16);
+}
+
 function normalizeOverlayColor(color) {
-  if (typeof color !== "string") return color;
+  if (typeof color !== "string") return "#00000000";
   const value = color.trim();
-  if (/^#[0-9a-fA-F]{8}$/.test(value)) {
-    const r = parseInt(value.slice(1, 3), 16);
-    const g = parseInt(value.slice(3, 5), 16);
-    const b = parseInt(value.slice(5, 7), 16);
-    const a = Math.round((parseInt(value.slice(7, 9), 16) / 255) * 100) / 100;
-    return "rgba(" + r + ", " + g + ", " + b + ", " + a + ")";
+  let m = value.match(/^#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$/);
+  if (m) return "#" + m[1].toLowerCase() + (m[2] ? m[2].toLowerCase() : "ff");
+  m = value.match(/^#([0-9a-fA-F]{3})$/);
+  if (m) {
+    const h = m[1];
+    return ("#" + h[0] + h[0] + h[1] + h[1] + h[2] + h[2] + "ff").toLowerCase();
+  }
+  m = value.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+  if (m) {
+    const a = m[4] === undefined ? 1 : Math.max(0, Math.min(1, Number(m[4])));
+    return "#" + toHex2(m[1]) + toHex2(m[2]) + toHex2(m[3]) + toHex2(a * 255);
   }
   return value;
+}
+
+// 多边形描边：真机同色描边叠加会让校园叠加层"糊"，统一设为透明（alpha=00）+ strokeWidth 0；
+// 颜色本身仍保留 RGB（hex），避免原生层把不可解析颜色渲染成黑色描边。
+function normalizeTransparentStroke(color) {
+  const hex = normalizeOverlayColor(color);
+  if (/^#[0-9a-f]{6}[0-9a-f]{2}$/.test(hex)) return hex.slice(0, 7) + "00";
+  return "#00000000";
 }
 
 function buildOverlay(areas, roads, details, options) {
@@ -333,10 +354,8 @@ function buildOverlay(areas, roads, details, options) {
       polygons.push({
         points: toLatLngPoints(area.smooth ? smoothRing(ring, SMOOTH_TOLERANCE_METERS) : ring),
         fillColor: normalizeOverlayColor(area.fillColor),
-        fillOpacity: area.fillOpacity === undefined ? 1 : area.fillOpacity,
-        strokeColor: normalizeOverlayColor(area.strokeColor),
-        strokeOpacity: area.strokeOpacity === undefined ? 0 : area.strokeOpacity,
-        strokeWidth: area.strokeWidth || 0,
+        strokeColor: normalizeTransparentStroke(area.strokeColor),
+        strokeWidth: 0,
         zIndex: overlayZIndex(area.zIndex, reverse),
         level: "abovelabels",
       });
