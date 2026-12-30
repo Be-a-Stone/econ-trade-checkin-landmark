@@ -8,7 +8,7 @@
 - 现有功能（均在唯一页面 `pages/index` 内）：
   - 地图视图：楼栋 pin 与常驻地名注记、高德风矢量叠加层（`campusGeometry.js`）、点击标记/底部宫格/搜索定位放大、楼栋与参考地标信息卡、地点搜索（别名/拼音首字母）、2D/3D 视角切换（`is3D` 控制 `enable-3D`/`enable-overlooking`/`enable-rotate`/`show-compass` 与受控 `rotate`/`skew`，3D 下隐藏注记并过滤平面楼栋轮廓层，另有“回正”按钮与“全部地标”复位）、`wx.getLocation` 用户定位蓝点、长按新建/删除目标点（`longPressTarget` 开关，默认开）。
   - 页内探索视图（`activeNav === 'explore'`，原 `pages/explore` 已合并入首页并删除独立页面）：分类筛选 + 照片画廊 + `van-uploader` 选图/拍照上传（`van-popup` 弹层），数据工具在 `utils/exploreStore.js`，照片仅存本地临时路径（`explorePhotosV1` 缓存），**未接入云存储/后端**。
-  - 底部液态玻璃停靠栏 `.nav-dock`（始终保留）：左侧独立圆形“我的”按钮（打开抽屉，`mineActive`/`sheetOpen`/`sheetClosing`，带“年报”角标）；中间玻璃胶囊 `.bottom-nav` 只含“首页 / 探索”两个视图标签（`.nav-lens` 透镜宽 50%，`navLensIndex` 0/1），支持按住拖动预览、松手切换（`utils/navGlass.js`）；右侧独立圆形搜索按钮（`onOpenSearch` 展开 `.search-layer` 全宽搜索面板）；探索列表下滑时胶囊收起为仅图标（`navCompact`）。
+  - 底部液态玻璃停靠栏 `.nav-dock`（始终保留）：左侧独立圆形“我的”按钮（打开抽屉，`mineActive`/`sheetOpen`/`sheetClosing`）；中间玻璃胶囊 `.bottom-nav` 只含“首页 / 探索”两个视图标签（`.nav-lens` 透镜宽 50%，`navLensIndex` 0/1），支持按住拖动预览、松手切换（`utils/navGlass.js`）；右侧独立圆形搜索按钮（`onOpenSearch` 展开 `.search-layer` 全宽搜索面板）；探索列表下滑时胶囊收起为仅图标（`navCompact`）。
   - 其他：底部导航与“我的”抽屉（微信登录为本地 `wx.login` 演示态）、统一反馈 `feedback.js`。
 - 默认主题为白色 / 中性白（强调色深墨 `#1c1d21`，浅灰表面与中性阴影，语义色红/绿/橙保留）；`--lg-*` 令牌定义在 `pages/index/index.wxss` 的 `page` 选择器。
 - 尚未实现：拍照地点推荐数据与算法、打卡签到、云开发（`app.js` 未调用 `wx.cloud.init`，`cloudfunctions/quickstartFunctions` 为模板残留）、真实登录换取 openid、目标点/照片的持久化、网络请求。

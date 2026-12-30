@@ -265,7 +265,6 @@
       bindtap="onNavTap"
     >
       <image class="dock-btn-icon" src="{{mineActive ? '/images/map/ui/nav-mine-on.png' : '/images/map/ui/nav-mine-off.png'}}" mode="aspectFit" />
-      <view class="nav-badge">年报</view>
     </view>
 
     <view class="bottom-nav {{activeNav === 'explore' && navCompact ? 'nav-compact' : ''}} {{navDragging ? 'nav-dragging' : ''}} {{navSettling ? 'nav-settling' : ''}}">

@@ -937,22 +937,6 @@ page {
   transform: translateY(-1rpx) scale(1.06);
 }
 
-/* “年报”角标：挂在左侧“我的”圆形按钮右上角；深墨底白字保证在小尺寸与白玻璃上可读 */
-.nav-badge {
-  position: absolute;
-  z-index: 3;
-  top: -8rpx;
-  right: -10rpx;
-  padding: 2rpx 12rpx;
-  border-radius: 999rpx;
-  background: linear-gradient(135deg, #3a3c41 0%, #1c1d21 100%);
-  color: #ffffff;
-  font-size: 18rpx;
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 4rpx 10rpx rgba(20, 22, 26, 0.28);
-}
-
 /* ========== 底部快捷选项面板（长按新建目标确认） ========== */
 .target-sheet-mask {
   position: absolute;
