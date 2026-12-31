@@ -95,6 +95,9 @@ const USER_LOCATION_HALO_SIZE = 60;
 // 底部面板（品牌条 + 两行地标宫格，含底部停靠栏留白）高度估算（rpx，与 index.wxss 的 --home-h 保持一致）。
 // 运行时以实测值为准；地图中心点会被偏移到面板上方可见区域的中点，避免“我的位置”蓝点被面板遮挡。
 const HOME_PANEL_HEIGHT_RPX = 530;
+// 底部抽屉吸附档位：collapsed（仅把手，地图完整显示）/ half（品牌条 + 地标宫格，默认）/ expanded（展开推荐图片）
+const SHEET_SNAPS = ["collapsed", "half", "expanded"];
+const SHEET_DRAG_START = 6;
 
 const USER_STORAGE_KEY = "photoMapUser";
 
@@ -272,6 +275,12 @@ Page({
     showLocation: false,
     // 信息卡的内联定位样式（按底部面板实测高度计算，未测量时为空用 CSS 回退值）
     cardLiftStyle: "",
+    // 底部可拖拽抽屉：吸附档位、当前高度(px)、拖动中标记、各档位高度(px)、推荐机位卡片（复用探索数据）
+    sheetSnap: "half",
+    sheetHeight: 0,
+    sheetDragging: false,
+    mapPageStyle: "",
+    recommendedSlots: [],
   },
 
   onLoad() {
@@ -286,7 +295,10 @@ Page({
     );
     // 探索视图：读取本地已上传照片缓存，生成机位卡片数据
     this.photoStore = loadStoredPhotos();
-    this.setData({ slots: slotsFor(this.data.activeCategory, this.photoStore) });
+    this.setData({
+      slots: slotsFor(this.data.activeCategory, this.photoStore),
+      recommendedSlots: slotsFor("all", this.photoStore),
+    });
   },
 
   onReady() {
@@ -294,6 +306,161 @@ Page({
     this.applyCenterOffset();
     this.measureHomePanel();
     this.measureNavTrack();
+    // 测量失败不能影响首屏渲染
+    try {
+      this.measureSheet();
+    } catch (err) {
+      this.sheetHeights = this.sheetHeights || null;
+    }
+  },
+
+  // ===== 底部抽屉（可上下拖拽、三档吸附）：测量把手/头部高度并计算三档高度(px) =====
+  measureSheet() {
+    if (typeof this.createSelectorQuery !== "function" || this.data.activeNav !== "home") return;
+    // 注意：SelectorQuery.select() 返回 NodesRef（只有 boundingClientRect/fields 等方法，不能再链式 .select），
+    // 需在同一 query 上分别 select 两个节点，最后一次 boundingClientRect 的回调会收到全部结果数组。
+    const query = this.createSelectorQuery();
+    query.select("#sheetHandle").boundingClientRect();
+    query.select("#sheetHeader").boundingClientRect((res) => {
+      const list = Array.isArray(res) ? res : [null, res];
+      const handleH = Number(list[0] && list[0].height) || 56;
+      const headerH = Number(list[1] && list[1].height) || 0;
+      const info = this.windowMetrics();
+      const safeBottom = Math.max(0, (Number(info.windowHeight) || 0) - (Number(info.safeAreaBottom) || Number(info.windowHeight) || 0));
+      this.applySheetMetrics(handleH, headerH, safeBottom);
+    });
+    query.exec();
+  },
+
+  applySheetMetrics(handleH, headerH, safeBottom) {
+    if (!(headerH > 0)) return;
+    const { windowHeight, windowWidth } = this.windowMetrics();
+    // 面板底部为停靠栏留白 126rpx（与 wxss padding-bottom 一致）+ 安全区
+    const dockPad = Math.round((126 * windowWidth) / 750) + safeBottom;
+    const collapsed = Math.round(handleH + dockPad);
+    const half = Math.round(handleH + headerH + dockPad);
+    const expanded = Math.round(Math.min(windowHeight - 72, Math.max(half + 240, windowHeight * 0.82)));
+    this.sheetHeights = { collapsed, half, expanded };
+    this.applySheetSnap(this.data.sheetSnap || "half");
+  },
+
+  // 应用吸附档位：height 内联、--home-h（供右侧按钮/信息卡让位）、信息卡卡片抬升与地图中心偏移
+  applySheetSnap(snap) {
+    const heights = this.sheetHeights;
+    if (!heights || !heights[snap]) return;
+    const h = heights[snap];
+    const windowWidth = this.windowMetrics().windowWidth;
+    this.homePanelHeightPx = h;
+    this.homePanelHeightRpx = Math.round((h * 750) / windowWidth);
+    this.setData({
+      sheetSnap: snap,
+      sheetDragging: false,
+      sheetHeight: h,
+      mapPageStyle: "--home-h: " + h + "px;",
+      cardLiftStyle: "bottom: calc(" + h + "px + 108rpx + env(safe-area-inset-bottom));",
+    });
+    this.applyCenterOffset();
+  },
+
+  sheetHeightFor(snap) {
+    const heights = this.sheetHeights;
+    if (heights && heights[snap]) return heights[snap];
+    return this.data.sheetHeight || Math.round(this.windowMetrics().windowHeight * 0.5);
+  },
+
+  onSheetTouchStart(e) {
+    const touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+    if (!touch) return;
+    if (!this.sheetHeights) {
+      // 首次触摸时若尚未完成测量，按窗口估算兜底尺寸后继续
+      const { windowHeight, windowWidth } = this.windowMetrics();
+      const rpx = windowWidth / 750;
+      this.sheetHeights = {
+        collapsed: Math.round(84 * rpx + 126 * rpx),
+        half: Math.round(84 * rpx + 460 * rpx + 126 * rpx),
+        expanded: Math.round(Math.min(windowHeight - 72, windowHeight * 0.82)),
+      };
+      this.measureSheet();
+    }
+    this.sheetTouch = {
+      startY: touch.clientY,
+      startHeight: this.sheetHeightFor(this.data.sheetSnap),
+      moved: false,
+    };
+    this.setData({ sheetDragging: true });
+  },
+
+  onSheetTouchMove(e) {
+    const t = this.sheetTouch;
+    if (!t) return;
+    const touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+    if (!touch) return;
+    const dy = touch.clientY - t.startY;
+    if (!t.moved && Math.abs(dy) < SHEET_DRAG_START) return;
+    t.moved = true;
+    const heights = this.sheetHeights;
+    const minH = heights.collapsed;
+    const maxH = heights.expanded;
+    let next = t.startHeight - dy;
+    // 超过边界时阻尼（橡皮筋）
+    if (next < minH) next = minH - (minH - next) * 0.35;
+    if (next > maxH) next = maxH - (next - maxH) * 0.35;
+    next = Math.round(next);
+    if (next !== this.data.sheetHeight) this.setData({ sheetHeight: next });
+  },
+
+  onSheetTouchEnd() {
+    const t = this.sheetTouch;
+    this.sheetTouch = null;
+    if (!t) {
+      this.setData({ sheetDragging: false });
+      return;
+    }
+    if (!t.moved) {
+      // 未移动：视为轻点把手，切换到下一档（收起→半屏→展开→半屏）
+      this.setData({ sheetDragging: false });
+      this.onSheetHandleTap();
+      return;
+    }
+    // 吸附到最近档位；快速轻扫时按方向选相邻档位
+    const snap = this.nearestSnap(this.data.sheetHeight);
+    this.applySheetSnap(snap);
+  },
+
+  onSheetTouchCancel() {
+    this.sheetTouch = null;
+    this.setData({ sheetDragging: false });
+    this.applySheetSnap(this.data.sheetSnap);
+  },
+
+  nearestSnap(height) {
+    const heights = this.sheetHeights;
+    if (!heights) return this.data.sheetSnap;
+    let best = this.data.sheetSnap;
+    let bestDist = Infinity;
+    SHEET_SNAPS.forEach((snap) => {
+      const d = Math.abs(heights[snap] - height);
+      if (d < bestDist) {
+        bestDist = d;
+        best = snap;
+      }
+    });
+    return best;
+  },
+
+  // 把手轻点：在三个档位间循环（collapsed → half → expanded → half）
+  onSheetHandleTap() {
+    const order = ["collapsed", "half", "expanded"];
+    const cur = order.indexOf(this.data.sheetSnap);
+    let next;
+    if (this.data.sheetSnap === "expanded") next = "half";
+    else next = order[Math.min(order.length - 1, cur + 1)];
+    this.applySheetSnap(next);
+  },
+
+  // 推荐区“去探索”：切到页内探索视图
+  onSheetExploreAll() {
+    this.switchView("explore");
   },
 
   // 实测底部面板（品牌条 + 两行地标宫格 + 底部导航）高度并换算成 rpx：
@@ -329,6 +496,7 @@ Page({
     return {
       windowHeight: info.windowHeight || 667,
       windowWidth: info.windowWidth || 375,
+      safeAreaBottom: info.safeArea && Number(info.safeArea.bottom) ? info.safeArea.bottom : info.windowHeight || 667,
     };
   },
 
@@ -1101,6 +1269,7 @@ Page({
       hintText: "",
       // 探索视图的滚动收起只在探索内生效，切换时复位
       navCompact: false,
+      sheetDragging: false,
     });
     // 离开探索时关闭正在进行的上传弹层
     if (view !== "explore" && this.data.exploreUploadOpen) {
@@ -1123,6 +1292,7 @@ Page({
         this._measurePanelTimer = null;
         if (this.data.activeNav !== "home") return;
         this.measureHomePanel();
+        this.measureSheet();
         this.measureNavTrack();
       }, 60);
     }
@@ -1194,6 +1364,7 @@ Page({
     this.setData({
       uploadList: this.photosOf(this.data.uploadSpotId).map((item) => ({ ...item })),
       slots: slotsFor(this.data.activeCategory, store),
+      recommendedSlots: slotsFor("all", store),
     });
   },
 
@@ -1278,7 +1449,10 @@ Page({
     if (!Array.isArray(store[id]) || !store[id].length) return;
     delete store[id];
     saveStoredPhotos(store);
-    this.setData({ slots: slotsFor(this.data.activeCategory, store) });
+    this.setData({
+      slots: slotsFor(this.data.activeCategory, store),
+      recommendedSlots: slotsFor("all", store),
+    });
   },
 
   // 列表滚动方向判定：向下滚动累计超过阈值 → 导航收起为仅图标；向上滚动 → 恢复图文

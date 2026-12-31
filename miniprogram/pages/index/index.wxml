@@ -1,5 +1,5 @@
 <!--pages/index/index.wxml-->
-<view class="map-page">
+<view class="map-page" style="{{mapPageStyle}}">
   <map
     id="campusMap"
     class="map"
@@ -135,64 +135,134 @@
     </view>
   </view>
 
-  <!-- 底部面板：品牌条 + 校园地标快捷入口 + 底部导航 -->
-  <view wx:if="{{activeNav === 'home'}}" class="home-panel" id="homePanel">
-    <view class="brand-strip">
-      <image class="brand-emblem" src="/images/brand/emblem.png" mode="aspectFit" />
-      <view class="brand-meta">
-        <image class="brand-wordmark" src="/images/brand/wordmark-red.png" mode="aspectFit" />
-        <text class="brand-sub">浙江经贸职业技术学院 · ZJIET SINCE 1979</text>
-      </view>
-      <view class="brand-tag">厚德 · 崇商</view>
+  <!-- 底部抽屉面板：可上下拖拽并吸附（收起 / 半屏地标宫格 / 展开拍照推荐），底部停靠栏始终保留 -->
+  <view
+    wx:if="{{activeNav === 'home'}}"
+    class="home-panel sheet-{{sheetSnap}} {{sheetDragging ? 'sheet-dragging' : ''}}"
+    id="homePanel"
+    style="{{sheetHeight ? 'height: ' + sheetHeight + 'px;' : ''}}"
+  >
+    <!-- 拖拽把手：按住上下拖动可预览并吸附；轻点可在收起 / 半屏 / 展开间切换 -->
+    <view
+      class="sheet-handle"
+      id="sheetHandle"
+      catchtouchstart="onSheetTouchStart"
+      catchtouchmove="onSheetTouchMove"
+      catchtouchend="onSheetTouchEnd"
+      catchtouchcancel="onSheetTouchCancel"
+      bindtap="onSheetHandleTap"
+    >
+      <view class="sheet-handle-bar"></view>
+      <text class="sheet-handle-text">{{sheetSnap === 'collapsed' ? '上滑查看拍照推荐' : sheetSnap === 'expanded' ? '下滑收起地图' : '上滑查看更多'}}</text>
     </view>
 
-    <view class="func-grid">
-      <view class="func-row">
-        <view class="func-item {{gateActive ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="gate" bindtap="onQuickLocationTap">
-          <image class="func-icon" src="/images/map/landmark/gate.png" mode="aspectFit" />
-          <text class="func-label">大门</text>
+    <scroll-view class="sheet-body" scroll-y="{{sheetSnap === 'expanded'}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view id="sheetHeader" class="sheet-header">
+        <view class="brand-strip">
+          <image class="brand-emblem" src="/images/brand/emblem.png" mode="aspectFit" />
+          <view class="brand-meta">
+            <image class="brand-wordmark" src="/images/brand/wordmark-red.png" mode="aspectFit" />
+            <text class="brand-sub">浙江经贸职业技术学院 · ZJIET SINCE 1979</text>
+          </view>
+          <view class="brand-tag">厚德 · 崇商</view>
         </view>
-        <view class="func-item {{selectedId === 2 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="2" bindtap="onQuickLocationTap">
-          <image class="func-icon" src="/images/map/landmark/library.png" mode="aspectFit" />
-          <text class="func-label">图书馆</text>
-        </view>
-        <view class="func-item {{selectedId === 3 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="3" bindtap="onQuickLocationTap">
-          <image class="func-icon" src="/images/map/landmark/teaching1.png" mode="aspectFit" />
-          <text class="func-label">第一教学楼</text>
-        </view>
-        <view class="func-item {{selectedId === 4 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="4" bindtap="onQuickLocationTap">
-          <image class="func-icon" src="/images/map/landmark/teaching2.png" mode="aspectFit" />
-          <text class="func-label">第二教学楼</text>
-        </view>
-        <view class="func-item {{selectedId === 6 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="6" bindtap="onQuickLocationTap">
-          <image class="func-icon" src="/images/map/landmark/stadium.png" mode="aspectFit" />
-          <text class="func-label">体育馆</text>
-        </view>
-      </view>
-      <view class="func-row func-row-last">
-        <view class="func-item {{selectedId === 7 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="7" bindtap="onQuickLocationTap">
-          <image class="func-icon" src="/images/map/landmark/canteen.png" mode="aspectFit" />
-          <text class="func-label">学生食堂</text>
-        </view>
-        <view class="func-item {{selectedId === 5 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="5" bindtap="onQuickLocationTap">
-          <image class="func-icon" src="/images/map/landmark/training.png" mode="aspectFit" />
-          <text class="func-label">实训楼</text>
-        </view>
-        <view class="func-item {{selectedId === 8 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="8" bindtap="onQuickLocationTap">
-          <image class="func-icon" src="/images/map/landmark/activity.png" mode="aspectFit" />
-          <text class="func-label">学生活动中心</text>
-        </view>
-        <view class="func-item {{selectedId === 1 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="1" bindtap="onQuickLocationTap">
-          <image class="func-icon" src="/images/map/landmark/admin.png" mode="aspectFit" />
-          <text class="func-label">行政楼</text>
-        </view>
-        <view class="func-item" hover-class="func-item-hover" bindtap="onRecenter">
-          <image class="func-icon" src="/images/map/landmark/all.png" mode="aspectFit" />
-          <text class="func-label">全部地标</text>
-        </view>
-      </view>
-    </view>
 
+        <view class="func-grid">
+          <view class="func-row">
+            <view class="func-item {{gateActive ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="gate" bindtap="onQuickLocationTap">
+              <image class="func-icon" src="/images/map/landmark/gate.png" mode="aspectFit" />
+              <text class="func-label">大门</text>
+            </view>
+            <view class="func-item {{selectedId === 2 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="2" bindtap="onQuickLocationTap">
+              <image class="func-icon" src="/images/map/landmark/library.png" mode="aspectFit" />
+              <text class="func-label">图书馆</text>
+            </view>
+            <view class="func-item {{selectedId === 3 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="3" bindtap="onQuickLocationTap">
+              <image class="func-icon" src="/images/map/landmark/teaching1.png" mode="aspectFit" />
+              <text class="func-label">第一教学楼</text>
+            </view>
+            <view class="func-item {{selectedId === 4 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="4" bindtap="onQuickLocationTap">
+              <image class="func-icon" src="/images/map/landmark/teaching2.png" mode="aspectFit" />
+              <text class="func-label">第二教学楼</text>
+            </view>
+            <view class="func-item {{selectedId === 6 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="6" bindtap="onQuickLocationTap">
+              <image class="func-icon" src="/images/map/landmark/stadium.png" mode="aspectFit" />
+              <text class="func-label">体育馆</text>
+            </view>
+          </view>
+          <view class="func-row func-row-last">
+            <view class="func-item {{selectedId === 7 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="7" bindtap="onQuickLocationTap">
+              <image class="func-icon" src="/images/map/landmark/canteen.png" mode="aspectFit" />
+              <text class="func-label">学生食堂</text>
+            </view>
+            <view class="func-item {{selectedId === 5 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="5" bindtap="onQuickLocationTap">
+              <image class="func-icon" src="/images/map/landmark/training.png" mode="aspectFit" />
+              <text class="func-label">实训楼</text>
+            </view>
+            <view class="func-item {{selectedId === 8 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="8" bindtap="onQuickLocationTap">
+              <image class="func-icon" src="/images/map/landmark/activity.png" mode="aspectFit" />
+              <text class="func-label">学生活动中心</text>
+            </view>
+            <view class="func-item {{selectedId === 1 ? 'func-item-active' : ''}}" hover-class="func-item-hover" data-id="1" bindtap="onQuickLocationTap">
+              <image class="func-icon" src="/images/map/landmark/admin.png" mode="aspectFit" />
+              <text class="func-label">行政楼</text>
+            </view>
+            <view class="func-item" hover-class="func-item-hover" bindtap="onRecenter">
+              <image class="func-icon" src="/images/map/landmark/all.png" mode="aspectFit" />
+              <text class="func-label">全部地标</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 推荐图片：复用探索页机位数据与卡片（展开时可见，可继续上传照片） -->
+      <view class="sheet-recs">
+        <view class="sheet-recs-head">
+          <text class="sheet-recs-title">校园拍照推荐</text>
+          <text class="sheet-recs-count">{{recommendedSlots.length}} 个机位</text>
+          <view class="sheet-recs-more" hover-class="btn-hover" hover-stay-time="80" bindtap="onSheetExploreAll">去探索</view>
+        </view>
+        <view class="photo-grid sheet-recs-grid">
+          <view class="photo-card" wx:for="{{recommendedSlots}}" wx:key="id">
+            <view class="photo-thumb" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
+              <image
+                wx:if="{{item.cover}}"
+                class="photo-thumb-img"
+                src="{{item.cover}}"
+                mode="aspectFill"
+                data-id="{{item.id}}"
+                binderror="onThumbError"
+              />
+              <image wx:else class="photo-thumb-img" src="{{item.thumb}}" mode="aspectFill" />
+              <view class="photo-tag">{{item.categoryLabel}}</view>
+              <view wx:if="{{item.hasPhotos}}" class="photo-count-badge">{{item.photoCount}} 张</view>
+              <view wx:if="{{item.cover}}" class="photo-reupload" hover-class="photo-reupload-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
+                <image class="photo-reupload-icon" src="/images/map/ui/camera-white.png" mode="aspectFit" />
+                <text>继续上传</text>
+              </view>
+            </view>
+            <view class="photo-card-body">
+              <text class="photo-card-title">{{item.title}}</text>
+              <view class="photo-card-meta">
+                <text class="photo-card-area">{{item.area}}</text>
+                <text class="photo-card-status {{item.hasPhotos ? 'photo-card-status-on' : ''}}">{{item.statusText}}</text>
+              </view>
+              <view
+                class="photo-upload-btn {{item.hasPhotos ? 'photo-upload-btn-ghost' : ''}}"
+                hover-class="photo-upload-btn-hover"
+                hover-stay-time="80"
+                data-id="{{item.id}}"
+                bindtap="onOpenUpload"
+              >
+                <image class="photo-upload-btn-icon" src="{{item.hasPhotos ? '/images/map/ui/camera-red.png' : '/images/map/ui/camera-white.png'}}" mode="aspectFit" />
+                <text>{{item.hasPhotos ? '继续上传照片' : '拍照上传'}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view class="sheet-recs-tip">按住顶部横条可上下拖动，松手自动吸附</view>
+      </view>
+    </scroll-view>
   </view>
 
   <!-- 页内探索视图（原 pages/explore 合并进首页）：盖在地图之上，底部液态玻璃导航保持不动 -->

@@ -568,14 +568,145 @@ page {
   right: 0;
   bottom: 0;
   z-index: 15;
-  padding: 0 24rpx 6rpx;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
   /* 底部留出停靠栏（液态玻璃导航 88rpx + 外边距 16rpx + 安全区）：面板纸面延伸到屏幕底部，停靠栏浮在其上 */
   padding-bottom: calc(126rpx + env(safe-area-inset-bottom));
   border-radius: 40rpx 40rpx 0 0;
   background: linear-gradient(180deg, #ffffff 0%, #f6f7f8 100%);
   box-shadow: 0 -10rpx 44rpx rgba(20, 22, 26, 0.12);
   box-sizing: border-box;
+  overflow: hidden;
   animation: home-panel-in 0.42s var(--lg-ease-drawer) backwards;
+  /* 吸附/展开高度变化平滑过渡（拖动中由 JS 实时 height，过渡关闭） */
+  transition: height 0.28s var(--lg-ease-drawer);
+}
+
+.home-panel.sheet-dragging {
+  transition: none;
+}
+
+/* 顶部拖拽把手：短横条 + 提示文字，整条可上下拖动/轻点切换档位 */
+.sheet-handle {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  padding: 16rpx 24rpx 10rpx;
+  box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sheet-handle-bar {
+  width: 72rpx;
+  height: 8rpx;
+  border-radius: 999rpx;
+  background: var(--lg-handle);
+  transition: background-color 0.16s ease-out, width 0.2s var(--lg-ease-out);
+}
+
+.home-panel.sheet-collapsed .sheet-handle-bar {
+  width: 96rpx;
+  background: #b3b6bc;
+}
+
+.sheet-handle-text {
+  font-size: 20rpx;
+  line-height: 1.2;
+  color: var(--lg-text-3);
+  letter-spacing: 0.5rpx;
+}
+
+/* 抽屉内容滚动区：仅展开档位允许滚动查看推荐图片 */
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.sheet-header {
+  padding: 0 24rpx;
+  box-sizing: border-box;
+}
+
+/* 收起档位：隐藏头部与推荐区（只留把手），地图完整可见 */
+.home-panel.sheet-collapsed .sheet-header,
+.home-panel.sheet-collapsed .sheet-recs {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-panel.sheet-collapsed .sheet-body {
+  overflow: hidden;
+}
+
+.sheet-header,
+.sheet-recs {
+  transition: opacity 0.2s ease-out;
+}
+
+/* 推荐图片区（复用探索页照片卡片样式），仅展开档位显示 */
+.sheet-recs {
+  padding: 6rpx 24rpx 24rpx;
+  box-sizing: border-box;
+  opacity: 0;
+  transition: opacity 0.24s ease-out;
+}
+
+.home-panel.sheet-expanded .sheet-recs {
+  opacity: 1;
+}
+
+.home-panel.sheet-half .sheet-recs {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sheet-recs-head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 18rpx 0 4rpx;
+}
+
+.sheet-recs-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--lg-text-1);
+}
+
+.sheet-recs-count {
+  flex: 1;
+  font-size: 22rpx;
+  color: var(--lg-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-recs-more {
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #ffffff;
+  background: linear-gradient(135deg, #3a3c41 0%, #1c1d21 70%, #000000 100%);
+  box-shadow: 0 6rpx 14rpx rgba(20, 22, 26, 0.2);
+}
+
+.sheet-recs-grid {
+  padding: 12rpx 0 0;
+}
+
+.sheet-recs-tip {
+  padding: 26rpx 0 10rpx;
+  text-align: center;
+  font-size: 21rpx;
+  letter-spacing: 1rpx;
+  color: var(--lg-text-3);
 }
 
 /* 首次进入地图页：底部面板从下轻托上来（只在节点创建时播放一次，不抢占交互） */
