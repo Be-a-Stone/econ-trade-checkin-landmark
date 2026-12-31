@@ -7,7 +7,8 @@
 - 项目：微信小程序“浙经贸拍照地图”（浙江经贸职业技术学院），基于原生 `<map>` 组件实现校园 2D/3D 地图。
 - 现有功能（均在唯一页面 `pages/index` 内）：
   - 地图视图：楼栋 pin 与常驻地名注记、高德风矢量叠加层（`campusGeometry.js`）、点击标记/底部宫格/搜索定位放大、楼栋与参考地标信息卡、地点搜索（别名/拼音首字母）、2D/3D 视角切换（`is3D` 控制 `enable-3D`/`enable-overlooking`/`enable-rotate` 与受控 `rotate`/`skew`；原生 `show-compass` 关闭，改用左上角自定义液态玻璃真实指南针 `.map-compass`：`onShow` 时 `startCompassWatch()` 注册 `wx.onCompassChange` 并 `wx.startCompass`，`onHide` 暂停、`onUnload` 停止；`compassStateFor(mapRotate, deviceDirection)` 用 `compassAngle`（设备方向 + 地图旋转修正）与 `compassDirectionFromAngle` 计算指针角和八方位文案，设备方向不可用时回退为基于 `mapRotate` 的 `compassAngleFromMapRotate/compassDirectionFromMapRotate`；点击 `onCompassTap → onResetCompass` 把 `rotate/skew` 归零；设备方向变化 <1° 忽略以降低 setData 频率；`wx.startCompass` 失败/无 `wx.onCompassChange` 时静默回退，不弹错误提示；3D 下隐藏注记并过滤平面楼栋轮廓层，另有“回正”按钮与“全部地标”复位）、`wx.getLocation` 用户定位蓝点、长按新建/删除目标点（`longPressTarget` 开关，默认开）。
-  - 页内探索视图（`activeNav === 'explore'`，原 `pages/explore` 已合并入首页并删除独立页面）：分类筛选 + 照片画廊 + `van-uploader` 选图/拍照上传（`van-popup` 弹层），数据工具在 `utils/exploreStore.js`，照片仅存本地临时路径（`explorePhotosV1` 缓存），**未接入云存储/后端**。
+  - 页内探索视图（`activeNav === 'explore'`，原 `pages/explore` 已合并入首页并删除独立页面）：分类筛选 + 两列瀑布流照片画廊（`.photo-masonry` → 两个 `.photo-masonry-col` → `.photo-card`）+ `van-uploader` 选图/拍照上传（`van-popup` 弹层），照片仅存本地临时路径（`explorePhotosV1` 缓存），**未接入云存储/后端**。瀑布流：`config/explore.js` 每个机位带 `ratio`（高/宽，>1 竖图、<1 横图）；`utils/exploreStore.js` 的 `thumbMetricsFor(ratio)` 换算 `thumbHeight`（rpx，限幅）+ `orientation`，`splitColumns(items)` 按高度贪心分到左右两列；`slotsFor` 输出 `ratio/thumbHeight/orientation`；已上传照片用真实宽高比（`normalizePicked` 取 `width/height`，缺省 `fillMissingRatios` 用 `wx.getImageInfo` 兜底）并 `mode="widthFix"` 显示封面；卡片 `wx:key="uid"`，底部滚动（`onExploreScroll` / `onSheetBodyScroll`，`lower-threshold=260`）触底自动追加一轮（`exploreLoops` / `recommendedLoops` + `repeatSlots` 生成唯一 `uid`），列表循环浏览不终止。
+  - 首页底部可拖拽抽屉 `.home-panel`（`sheetSnap`：`collapsed` / `half` / `expanded` 三档）：顶部 `.sheet-handle` 把手上滑/下滑拖动（`onSheetTouchStart/Move/End/Cancel`，越界带橡皮筋阻尼）松手 `nearestSnap` 吸附，轻点 `onSheetHandleTap` 循环切档；`measureSheet` 实测 `#sheetHandle` + `#sheetHeader` 高度（注意 SelectorQuery 不能链式 `.select()`，必须同一 query 分别 select 后 `exec()`）；`applySheetSnap` 写 `sheetHeight`、`mapPageStyle`（`--home-h`）与 `cardLiftStyle` 并刷新 `applyCenterOffset`；展开档显示“校园拍照推荐”两列瀑布流（`recommendedColumns`，数据来自 `slotsFor('all')`，触底循环追加 `recommendedLoops`）。
   - 底部液态玻璃停靠栏 `.nav-dock`（始终保留）：左侧独立圆形“我的”按钮（打开抽屉，`mineActive`/`sheetOpen`/`sheetClosing`）；中间玻璃胶囊 `.bottom-nav` 只含“首页 / 探索”两个视图标签（`.nav-lens` 透镜宽 50%，`navLensIndex` 0/1），支持按住拖动预览、松手切换（`utils/navGlass.js`）；右侧独立圆形搜索按钮（`onOpenSearch` 展开 `.search-layer` 全宽搜索面板）。`.bottom-nav` 为透明液态玻璃底（`background: transparent` + `backdrop-filter` + 顶部高光/边缘色散/白边/阴影，仅激活透镜 `.nav-lens` 为亮玻璃），未激活标签用 `--lg-text-2` + 白色 `text-shadow` 保证在任意底图上可读；探索列表下滑时胶囊收起为仅图标（`navCompact`），内边距/间距/标签 `max-height`/透明度与图标 `transform` 均有 `0.24s var(--lg-ease-out)` 过渡。
   - 其他：底部导航与“我的”抽屉（微信登录为本地 `wx.login` 演示态）、统一反馈 `feedback.js`。
 - 默认主题为白色 / 中性白（强调色深墨 `#1c1d21`，浅灰表面与中性阴影，语义色红/绿/橙保留）；`--lg-*` 令牌定义在 `pages/index/index.wxss` 的 `page` 选择器。
@@ -21,14 +22,14 @@ miniprogram/
 │   ├── campus.js                  # CAMPUS（中心点、缩放参数）、BUILDINGS（楼栋）、LANDMARKS（参考地标）、MAP_BOUNDS
 │   ├── campusGeometry.js          # 矢量叠加层轮廓；OVERLAY_AREAS 中楼栋层带 layer: "buildings"，3D 下过滤
 │   ├── mapLabels.js               # 常驻地名注记
-│   ├── explore.js                 # 探索视图分类与机位占位清单
+│   ├── explore.js                 # 探索视图分类与机位占位清单（每个机位含构图 ratio 高/宽）
 │   └── features.js                # FEATURE_FLAGS 功能开关
 ├── utils/
 │   ├── map.js                     # buildMarkers / buildLandmarkMarker / buildLabelMarkers / buildOverlay（含轮廓规整）
 │   ├── placeSearch.js             # 本地搜索索引
 │   ├── targets.js                 # 长按目标点（含坐标校验 isWithinBounds）
 │   ├── navGlass.js                # 液态玻璃导航手势与几何（NAV_ORDER = home/explore，拖动预览/落位判定）
-│   ├── exploreStore.js            # 页内探索视图数据（照片缓存、机位卡片、上传归一化）
+│   ├── exploreStore.js            # 页内探索视图数据（照片缓存、机位卡片、上传归一化、thumbMetricsFor/splitColumns、repeatSlots 循环拼接）
 │   ├── scaleBar.js                # 米/像素换算
 │   └── feedback.js                # 统一 toast/confirm
 ├── components/vant/               # 本地引入的 vant-weapp 组件
@@ -72,7 +73,7 @@ cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环�
 ## 开发与验证要求
 
 - 修改后至少执行 JS 语法检查：对改动的 JS 文件运行 `node --check <file>`；如涉及配置/数据转换，可通过 `node` 做最小加载校验。
-- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、页内探索视图（分类/画廊/上传）、液态玻璃停靠栏（首页/探索拖动切换、左侧“我的”抽屉、右侧搜索按钮）；真机与开发者工具均需确认叠加层压盖顺序正确；polyline 宽度必须为整数（TMap.PolylineStyle 对小数宽度报“width 属性无效”），polygon 已关闭描边（`strokeWidth: 0`，`strokeColor` 用 alpha=00 的 8 位 hex）；**`polygons`/`polyline` 颜色只能是 6/8 位 hex（`#RRGGBBAA`），不要传 `rgba()`**——真机原生地图 SDK 不解析 `rgba()` 会按黑色绘制，校园片区整片变黑（开发者工具不重现），`utils/map.js` 的 `normalizeOverlayColor` 统一归一化为 8 位 hex；叠加层 `level` 必须为 `aboveroads`（不可用 `abovelabels`），否则道路/色块会盖住底图 POI 图标与地名；`OVERLAY_AREAS` 大面积底色/绿地用较淡的半透明 alpha（约 0x1c~0x2e）避免真机整块遮住腾讯底图，运动场 0x66~0x73、楼栋 0x80、水系 0x4d。
+- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、页内探索视图（分类/瀑布流画廊/循环加载/上传）、首页底部可拖拽三档吸附抽屉（展开推荐瀑布流）、液态玻璃停靠栏（首页/探索拖动切换、左侧“我的”抽屉、右侧搜索按钮）；真机与开发者工具均需确认叠加层压盖顺序正确；polyline 宽度必须为整数（TMap.PolylineStyle 对小数宽度报“width 属性无效”），polygon 已关闭描边（`strokeWidth: 0`，`strokeColor` 用 alpha=00 的 8 位 hex）；**`polygons`/`polyline` 颜色只能是 6/8 位 hex（`#RRGGBBAA`），不要传 `rgba()`**——真机原生地图 SDK 不解析 `rgba()` 会按黑色绘制，校园片区整片变黑（开发者工具不重现），`utils/map.js` 的 `normalizeOverlayColor` 统一归一化为 8 位 hex；叠加层 `level` 必须为 `aboveroads`（不可用 `abovelabels`），否则道路/色块会盖住底图 POI 图标与地名；`OVERLAY_AREAS` 大面积底色/绿地用较淡的半透明 alpha（约 0x1c~0x2e）避免真机整块遮住腾讯底图，运动场 0x66~0x73、楼栋 0x80、水系 0x4d。
 - 改动完成后，明确说明涉及的文件与验证结果。
 - 除非用户明确要求，否则不要主动 `git commit` 或 `git push`。
 

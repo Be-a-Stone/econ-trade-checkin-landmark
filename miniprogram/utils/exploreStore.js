@@ -141,6 +141,20 @@ function slotsFor(category, store) {
   });
 }
 
+// 循环加载：把机位列表重复 loops 份并生成唯一 uid（用于 wx:key 与瀑布流追加），
+// 让探索视图 / 推荐区滑到底部时可继续接上内容而不出现“到底为止”
+function repeatSlots(list, loops) {
+  const src = Array.isArray(list) ? list : [];
+  const count = Math.max(1, Math.floor(Number(loops) || 1));
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    src.forEach((item) => {
+      out.push({ ...item, uid: item.id + "_" + i, loopIndex: i });
+    });
+  }
+  return out;
+}
+
 module.exports = {
   PHOTO_STORAGE_KEY,
   MAX_PHOTO_COUNT,
@@ -156,4 +170,5 @@ module.exports = {
   clampRatio,
   thumbMetricsFor,
   splitColumns,
+  repeatSlots,
 };

@@ -2221,10 +2221,16 @@ page {
   align-items: center;
   justify-content: center;
   gap: 14rpx;
-  padding: 40rpx 0 52rpx;
+  padding: 40rpx 0 72rpx;
   font-size: 22rpx;
   letter-spacing: 1rpx;
   color: var(--lg-text-3);
+  animation: loop-hint-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes loop-hint-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 
 .explore-end-line {

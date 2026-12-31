@@ -156,7 +156,7 @@
       <text class="sheet-handle-text">{{sheetSnap === 'collapsed' ? '上滑查看拍照推荐' : sheetSnap === 'expanded' ? '下滑收起地图' : '上滑查看更多'}}</text>
     </view>
 
-    <scroll-view class="sheet-body" scroll-y="{{sheetSnap === 'expanded'}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+    <scroll-view class="sheet-body" scroll-y="{{sheetSnap === 'expanded'}}" enhanced="{{true}}" show-scrollbar="{{false}}" bindscroll="onSheetBodyScroll" lower-threshold="260">
       <view id="sheetHeader" class="sheet-header">
         <view class="brand-strip">
           <image class="brand-emblem" src="/images/brand/emblem.png" mode="aspectFit" />
@@ -224,7 +224,7 @@
         </view>
         <view class="photo-masonry sheet-recs-grid">
           <view class="photo-masonry-col">
-            <view class="photo-card" wx:for="{{recommendedColumns[0]}}" wx:key="id">
+            <view class="photo-card" wx:for="{{recommendedColumns[0]}}" wx:key="uid">
               <view class="photo-thumb photo-thumb-{{item.orientation}}" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload" style="height: {{item.thumbHeight}}rpx;">
                 <image
                   wx:if="{{item.cover}}"
@@ -262,7 +262,7 @@
             </view>
           </view>
           <view class="photo-masonry-col">
-            <view class="photo-card" wx:for="{{recommendedColumns[1]}}" wx:key="id">
+            <view class="photo-card" wx:for="{{recommendedColumns[1]}}" wx:key="uid">
               <view class="photo-thumb photo-thumb-{{item.orientation}}" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload" style="height: {{item.thumbHeight}}rpx;">
                 <image
                   wx:if="{{item.cover}}"
@@ -333,14 +333,14 @@
     </view>
 
     <!-- 两列照片卡片流 -->
-    <scroll-view class="explore-body" scroll-y="{{true}}" bindscroll="onBodyScroll">
+    <scroll-view class="explore-body" scroll-y="{{true}}" bindscroll="onExploreScroll" lower-threshold="260">
       <view class="explore-count">
         <text class="explore-count-title">{{activeCategoryLabel}}</text>
         <text class="explore-count-num">{{slots.length}} 个机位</text>
       </view>
       <view class="photo-masonry">
         <view class="photo-masonry-col">
-          <view class="photo-card" wx:for="{{exploreColumns[0]}}" wx:key="id">
+          <view class="photo-card" wx:for="{{exploreColumns[0]}}" wx:key="uid">
             <view class="photo-thumb photo-thumb-{{item.orientation}}" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload" style="height: {{item.thumbHeight}}rpx;">
               <image
                 wx:if="{{item.cover}}"
@@ -378,7 +378,7 @@
           </view>
         </view>
         <view class="photo-masonry-col">
-          <view class="photo-card" wx:for="{{exploreColumns[1]}}" wx:key="id">
+          <view class="photo-card" wx:for="{{exploreColumns[1]}}" wx:key="uid">
             <view class="photo-thumb photo-thumb-{{item.orientation}}" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload" style="height: {{item.thumbHeight}}rpx;">
               <image
                 wx:if="{{item.cover}}"
@@ -418,7 +418,7 @@
       </view>
       <view class="explore-end">
         <view class="explore-end-line"></view>
-        <text>更多校园风景照即将上传</text>
+        <text>继续下滑，循环浏览更多校园机位</text>
         <view class="explore-end-line explore-end-line-r"></view>
       </view>
     </scroll-view>

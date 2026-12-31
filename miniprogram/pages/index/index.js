@@ -33,6 +33,7 @@ const {
   normalizePicked,
   slotsFor,
   splitColumns,
+  repeatSlots,
 } = require("../../utils/exploreStore");
 const {
   createTarget,
@@ -261,6 +262,9 @@ Page({
     // 两列瀑布流：按图片比例估算高度后贪心分配到左右两列（错落不等高）
     exploreColumns: [[], []],
     recommendedColumns: [[], []],
+    // 循环加载：当前探索列表 / 抽屉推荐区已拼接的轮次（1 = 原始 16 个机位；滑到底部自动再追加一轮）
+    exploreLoops: 1,
+    recommendedLoops: 1,
     exploreUploadOpen: false,
     uploadSpotId: 0,
     uploadSpotTitle: "",
@@ -1296,7 +1300,10 @@ Page({
       this.lastScrollDir = "";
       this.scrollAcc = 0;
       this.setData(
-        Object.assign({ slots, recommendedSlots }, this.columnsPatch(slots, recommendedSlots)),
+        Object.assign(
+          { slots, recommendedSlots, exploreLoops: 1, navCompact: false },
+          this.columnsPatch(slots, recommendedSlots, { exploreLoops: 1 }),
+        ),
       );
     } else {
       // 回到地图视图：等 #homePanel 节点重新挂载后实测面板高度，刷新信息卡与中心点偏移
@@ -1364,13 +1371,79 @@ Page({
   },
 
   // ===== 页内探索视图（原 pages/explore 的分类筛选、照片画廊、上传弹层逻辑） =====
-  // 把机位列表按图片比例高度贪心分配到两列瀑布流，返回 setData 需要的 exploreColumns / recommendedColumns
-  // slotsFor 已按封面真实宽高比（normalizePicked 读到的 width/height）或机位预设 ratio 计算好 thumbHeight / orientation
-  columnsPatch(slots, recommended) {
+  // 把机位列表按图片比例高度贪心分配到两列瀑布流，返回 setData 需要的 exploreColumns / recommendedColumns。
+  // 列表会按 exploreLoops / recommendedLoops 重复拼接（repeatSlots 生成唯一 uid），实现无限循环浏览；
+  // slotsFor 已按封面真实宽高比（normalizePicked 读到的 width/height）或机位预设 ratio 计算好 thumbHeight / orientation。
+  columnsPatch(slots, recommended, options) {
+    const opts = options || {};
+    const exploreLoops = Math.max(1, Number(opts.exploreLoops !== undefined ? opts.exploreLoops : this.data.exploreLoops) || 1);
+    const recommendedLoops = Math.max(1, Number(opts.recommendedLoops !== undefined ? opts.recommendedLoops : this.data.recommendedLoops) || 1);
     return {
-      exploreColumns: splitColumns(slots).map((col) => col.items),
-      recommendedColumns: splitColumns(recommended || slots).map((col) => col.items),
+      exploreColumns: splitColumns(repeatSlots(slots, exploreLoops)).map((col) => col.items),
+      recommendedColumns: splitColumns(repeatSlots(recommended || slots, recommendedLoops)).map((col) => col.items),
     };
+  },
+
+  // 探索视图滚动到底部附近：再拼接一轮机位列表（保持滚动位置，无闪烁地继续向下浏览）
+  appendExploreLoop() {
+    if (this.data.activeNav !== "explore" || !this.data.slots.length) return;
+    this.setData(
+      Object.assign(
+        { exploreLoops: this.data.exploreLoops + 1 },
+        this.columnsPatch(this.data.slots, this.data.recommendedSlots, {
+          exploreLoops: this.data.exploreLoops + 1,
+        }),
+      ),
+    );
+  },
+
+  // 抽屉推荐区滚动到底部附近：再拼接一轮推荐机位
+  appendRecommendedLoop() {
+    if (!this.data.recommendedSlots.length) return;
+    this.setData(
+      Object.assign(
+        { recommendedLoops: this.data.recommendedLoops + 1 },
+        this.columnsPatch(this.data.slots, this.data.recommendedSlots, {
+          recommendedLoops: this.data.recommendedLoops + 1,
+        }),
+      ),
+    );
+  },
+
+  // 探索视图滚动事件：兼容原有 navCompact 收起逻辑 + 触底追加下一轮循环
+  onExploreScroll(e) {
+    this.onBodyScroll(e);
+    const d = (e && e.detail) || {};
+    const top = Number(d.scrollTop) || 0;
+    const scrollHeight = Number(d.scrollHeight) || 0;
+    if (scrollHeight > 0 && top + this.exploreViewportHeight() >= scrollHeight - 260) {
+      this.appendExploreLoop();
+    }
+  },
+
+  // 抽屉推荐区（sheet-body 内 scroll-view）滚动：仅展开档位可滚，触底追加推荐机位
+  onSheetBodyScroll(e) {
+    if (this.data.sheetSnap !== "expanded") return;
+    const d = (e && e.detail) || {};
+    const top = Number(d.scrollTop) || 0;
+    const scrollHeight = Number(d.scrollHeight) || 0;
+    if (scrollHeight > 0 && top + this.sheetViewportHeight() >= scrollHeight - 260) {
+      this.appendRecommendedLoop();
+    }
+  },
+
+  exploreViewportHeight() {
+    if (!this._exploreViewportH) {
+      const info = this.windowMetrics();
+      this._exploreViewportH = Math.max(200, (info.windowHeight || 667) - Math.round((126 * info.windowWidth) / 750));
+    }
+    return this._exploreViewportH;
+  },
+
+  sheetViewportHeight() {
+    const h = Number(this.data.sheetHeight) || 0;
+    const info = this.windowMetrics();
+    return Math.max(120, h - 120 - Math.round((126 * info.windowWidth) / 750));
   },
 
   // 取某个机位已上传的照片列表（容错：页面未走 onLoad 时从本地缓存补读）
@@ -1408,8 +1481,9 @@ Page({
           activeCategory: key,
           activeCategoryLabel: key === "all" ? "全部机位" : categoryLabel(key),
           slots,
+          exploreLoops: 1,
         },
-        this.columnsPatch(slots, this.data.recommendedSlots),
+        this.columnsPatch(slots, this.data.recommendedSlots, { exploreLoops: 1 }),
       ),
     );
   },
