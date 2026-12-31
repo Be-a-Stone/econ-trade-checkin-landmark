@@ -53,31 +53,90 @@ function normalizePicked(file) {
     if (!url) return;
     const size = Number(item.size) || 0;
     if (size > MAX_PHOTO_SIZE) return;
-    out.push({
+    const w = Number(item.width);
+    const h = Number(item.height);
+    const picked = {
       url,
       thumb: String(item.thumb || item.tempFilePath || url),
       name: String(item.name || ""),
       size,
-    });
+    };
+    if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+      picked.ratio = clampRatio(h / w);
+    }
+    out.push(picked);
   });
   return out;
 }
 
-// 按分类筛选照片占位，并补上卡片展示用的缩略图、分类名与已上传照片；key 为 all 时返回全部
+// ===== 自适应瀑布流排版：按图片比例（高/宽）计算缩略图高度并分配到两列 =====
+// 两列瀑布流中单列宽度（rpx）：屏宽 750 - 左右内边距 48 - 列间距 22 后再对半 ≈ 340rpx
+const MASONRY_COLUMN_WIDTH_RPX = 340;
+// 占位图默认比例（360x250 的横图）；未配置 ratio 时使用
+const DEFAULT_ASPECT_RATIO = 250 / 360;
+const MIN_ASPECT_RATIO = 0.55;
+const MAX_ASPECT_RATIO = 1.85;
+const MIN_THUMB_HEIGHT_RPX = 190;
+const MAX_THUMB_HEIGHT_RPX = 620;
+// 每张卡片除缩略图外文字区的估算高度（相对列宽的等效比例），用于瀑布流两列均衡
+const CARD_BODY_WEIGHT = 0.42;
+
+function clampRatio(ratio) {
+  const value = Number(ratio);
+  if (!Number.isFinite(value) || value <= 0) return DEFAULT_ASPECT_RATIO;
+  return Math.min(MAX_ASPECT_RATIO, Math.max(MIN_ASPECT_RATIO, value));
+}
+
+// 由比例（高/宽）换算缩略图高度（rpx），并给出构图方向，供模板加 class 与行内 style 高度
+function thumbMetricsFor(ratio) {
+  const r = clampRatio(ratio);
+  const height = Math.round(
+    Math.min(MAX_THUMB_HEIGHT_RPX, Math.max(MIN_THUMB_HEIGHT_RPX, MASONRY_COLUMN_WIDTH_RPX * r)),
+  );
+  const orientation = r > 1.08 ? "portrait" : r < 0.92 ? "landscape" : "square";
+  return { ratio: r, thumbHeight: height, orientation };
+}
+
+// 把卡片按估算高度贪心分配到左右两列，形成错落的瀑布流（高度不同、不再整齐等高）
+function splitColumns(items) {
+  const cols = [
+    { key: 0, items: [], weight: 0 },
+    { key: 1, items: [], weight: 0 },
+  ];
+  (items || []).forEach((item) => {
+    const target = cols[0].weight <= cols[1].weight ? cols[0] : cols[1];
+    target.items.push(item);
+    target.weight += clampRatio(item && item.ratio) + CARD_BODY_WEIGHT;
+  });
+  return cols;
+}
+
+// 按分类筛选照片占位，并补上卡片展示用的缩略图、分类名、比例/高度与已上传照片；key 为 all 时返回全部
 function slotsFor(category, store) {
   const photosMap = store || {};
   return EXPLORE_SPOTS.filter(
     (spot) => category === "all" || spot.category === category,
   ).map((spot) => {
     const photos = Array.isArray(photosMap[spot.id]) ? photosMap[spot.id] : [];
+    const coverPhoto = photos.length ? photos[0] : null;
+    // 封面照片若已测量出真实宽高比，以真实比例为准；否则用机位预设的构图比例
+    const ratio = clampRatio(
+      coverPhoto && Number.isFinite(Number(coverPhoto.ratio)) && Number(coverPhoto.ratio) > 0
+        ? coverPhoto.ratio
+        : spot.ratio,
+    );
+    const metrics = thumbMetricsFor(ratio);
     return {
       ...spot,
       thumb: `/images/explore/thumb-${spot.category}.png`,
       categoryLabel: categoryLabel(spot.category),
-      cover: photos.length ? photos[0].thumb || photos[0].url : "",
+      cover: coverPhoto ? coverPhoto.thumb || coverPhoto.url : "",
       hasPhotos: photos.length > 0,
       photoCount: photos.length,
       statusText: photos.length ? `已传 ${photos.length} 张` : "待上传",
+      ratio: metrics.ratio,
+      thumbHeight: metrics.thumbHeight,
+      orientation: metrics.orientation,
     };
   });
 }
@@ -92,4 +151,9 @@ module.exports = {
   saveStoredPhotos,
   normalizePicked,
   slotsFor,
+  MASONRY_COLUMN_WIDTH_RPX,
+  DEFAULT_ASPECT_RATIO,
+  clampRatio,
+  thumbMetricsFor,
+  splitColumns,
 };

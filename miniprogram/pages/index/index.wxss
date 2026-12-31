@@ -2040,11 +2040,20 @@ page {
   font-variant-numeric: tabular-nums;
 }
 
-.photo-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+/* 两列瀑布流：每列独立纵向堆叠，卡片高度随图片宽高比自适应（横图矮、竖图高），两列错落不等高 */
+.photo-masonry {
+  display: flex;
+  align-items: flex-start;
   gap: 22rpx;
   padding: 20rpx 24rpx 0;
+}
+
+.photo-masonry-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22rpx;
 }
 
 .photo-card {
@@ -2079,12 +2088,47 @@ page {
 .photo-card:nth-child(6) { animation-delay: 150ms; }
 
 /* 缩略图占位：按分类配色的渐变插画 + 白色 duotone 图标（真实照片上传后替换为 <image>） */
+/* 缩略图：高度由 JS 按图片比例写入内联 style（rpx），横图更矮、竖图更高，不再统一 224rpx */
 .photo-thumb {
   position: relative;
   height: 224rpx;
   overflow: hidden;
   background: #f0f1f3;
-  transition: transform 0.22s var(--lg-ease-out);
+  transition: transform 0.22s var(--lg-ease-out), height 0.24s var(--lg-ease-out);
+}
+
+/* 占位图（未上传封面时）：按卡片当前高度裁切填充 */
+.photo-thumb-fill {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+
+/* 构图角标：竖图/横图提示 */
+.photo-thumb-portrait::after,
+.photo-thumb-landscape::after {
+  content: "";
+  position: absolute;
+  right: 14rpx;
+  bottom: 14rpx;
+  width: 28rpx;
+  height: 28rpx;
+  border-radius: 8rpx;
+  border: 3rpx solid rgba(255, 255, 255, 0.86);
+  background: rgba(20, 22, 26, 0.28);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.photo-thumb-landscape::after {
+  width: 38rpx;
+  height: 24rpx;
+}
+
+.photo-thumb-portrait::after {
+  width: 22rpx;
+  height: 36rpx;
 }
 
 .photo-thumb-hover {
@@ -2096,6 +2140,11 @@ page {
   height: 100%;
   display: block;
   animation: photo-thumb-in 0.32s var(--lg-ease-out) both;
+}
+
+/* 已上传封面：按真实图片比例（widthFix）完整展示，容器高度由同一比例算出，保持横竖构图 */
+.photo-thumb-img.photo-thumb-cover {
+  height: auto;
 }
 
 @keyframes photo-thumb-in {

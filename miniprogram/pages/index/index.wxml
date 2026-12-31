@@ -222,40 +222,80 @@
           <text class="sheet-recs-count">{{recommendedSlots.length}} 个机位</text>
           <view class="sheet-recs-more" hover-class="btn-hover" hover-stay-time="80" bindtap="onSheetExploreAll">去探索</view>
         </view>
-        <view class="photo-grid sheet-recs-grid">
-          <view class="photo-card" wx:for="{{recommendedSlots}}" wx:key="id">
-            <view class="photo-thumb" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
-              <image
-                wx:if="{{item.cover}}"
-                class="photo-thumb-img"
-                src="{{item.cover}}"
-                mode="aspectFill"
-                data-id="{{item.id}}"
-                binderror="onThumbError"
-              />
-              <image wx:else class="photo-thumb-img" src="{{item.thumb}}" mode="aspectFill" />
-              <view class="photo-tag">{{item.categoryLabel}}</view>
-              <view wx:if="{{item.hasPhotos}}" class="photo-count-badge">{{item.photoCount}} 张</view>
-              <view wx:if="{{item.cover}}" class="photo-reupload" hover-class="photo-reupload-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
-                <image class="photo-reupload-icon" src="/images/map/ui/camera-white.png" mode="aspectFit" />
-                <text>继续上传</text>
+        <view class="photo-masonry sheet-recs-grid">
+          <view class="photo-masonry-col">
+            <view class="photo-card" wx:for="{{recommendedColumns[0]}}" wx:key="id">
+              <view class="photo-thumb photo-thumb-{{item.orientation}}" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload" style="height: {{item.thumbHeight}}rpx;">
+                <image
+                  wx:if="{{item.cover}}"
+                  class="photo-thumb-img"
+                  src="{{item.cover}}"
+                  mode="widthFix"
+                  data-id="{{item.id}}"
+                  binderror="onThumbError"
+                />
+                <image wx:else class="photo-thumb-img photo-thumb-fill" src="{{item.thumb}}" mode="aspectFill" />
+                <view class="photo-tag">{{item.categoryLabel}}</view>
+                <view wx:if="{{item.hasPhotos}}" class="photo-count-badge">{{item.photoCount}} 张</view>
+                <view wx:if="{{item.cover}}" class="photo-reupload" hover-class="photo-reupload-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
+                  <image class="photo-reupload-icon" src="/images/map/ui/camera-white.png" mode="aspectFit" />
+                  <text>继续上传</text>
+                </view>
+              </view>
+              <view class="photo-card-body">
+                <text class="photo-card-title">{{item.title}}</text>
+                <view class="photo-card-meta">
+                  <text class="photo-card-area">{{item.area}}</text>
+                  <text class="photo-card-status {{item.hasPhotos ? 'photo-card-status-on' : ''}}">{{item.statusText}}</text>
+                </view>
+                <view
+                  class="photo-upload-btn {{item.hasPhotos ? 'photo-upload-btn-ghost' : ''}}"
+                  hover-class="photo-upload-btn-hover"
+                  hover-stay-time="80"
+                  data-id="{{item.id}}"
+                  bindtap="onOpenUpload"
+                >
+                  <image class="photo-upload-btn-icon" src="{{item.hasPhotos ? '/images/map/ui/camera-red.png' : '/images/map/ui/camera-white.png'}}" mode="aspectFit" />
+                  <text>{{item.hasPhotos ? '继续上传照片' : '拍照上传'}}</text>
+                </view>
               </view>
             </view>
-            <view class="photo-card-body">
-              <text class="photo-card-title">{{item.title}}</text>
-              <view class="photo-card-meta">
-                <text class="photo-card-area">{{item.area}}</text>
-                <text class="photo-card-status {{item.hasPhotos ? 'photo-card-status-on' : ''}}">{{item.statusText}}</text>
+          </view>
+          <view class="photo-masonry-col">
+            <view class="photo-card" wx:for="{{recommendedColumns[1]}}" wx:key="id">
+              <view class="photo-thumb photo-thumb-{{item.orientation}}" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload" style="height: {{item.thumbHeight}}rpx;">
+                <image
+                  wx:if="{{item.cover}}"
+                  class="photo-thumb-img"
+                  src="{{item.cover}}"
+                  mode="widthFix"
+                  data-id="{{item.id}}"
+                  binderror="onThumbError"
+                />
+                <image wx:else class="photo-thumb-img photo-thumb-fill" src="{{item.thumb}}" mode="aspectFill" />
+                <view class="photo-tag">{{item.categoryLabel}}</view>
+                <view wx:if="{{item.hasPhotos}}" class="photo-count-badge">{{item.photoCount}} 张</view>
+                <view wx:if="{{item.cover}}" class="photo-reupload" hover-class="photo-reupload-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
+                  <image class="photo-reupload-icon" src="/images/map/ui/camera-white.png" mode="aspectFit" />
+                  <text>继续上传</text>
+                </view>
               </view>
-              <view
-                class="photo-upload-btn {{item.hasPhotos ? 'photo-upload-btn-ghost' : ''}}"
-                hover-class="photo-upload-btn-hover"
-                hover-stay-time="80"
-                data-id="{{item.id}}"
-                bindtap="onOpenUpload"
-              >
-                <image class="photo-upload-btn-icon" src="{{item.hasPhotos ? '/images/map/ui/camera-red.png' : '/images/map/ui/camera-white.png'}}" mode="aspectFit" />
-                <text>{{item.hasPhotos ? '继续上传照片' : '拍照上传'}}</text>
+              <view class="photo-card-body">
+                <text class="photo-card-title">{{item.title}}</text>
+                <view class="photo-card-meta">
+                  <text class="photo-card-area">{{item.area}}</text>
+                  <text class="photo-card-status {{item.hasPhotos ? 'photo-card-status-on' : ''}}">{{item.statusText}}</text>
+                </view>
+                <view
+                  class="photo-upload-btn {{item.hasPhotos ? 'photo-upload-btn-ghost' : ''}}"
+                  hover-class="photo-upload-btn-hover"
+                  hover-stay-time="80"
+                  data-id="{{item.id}}"
+                  bindtap="onOpenUpload"
+                >
+                  <image class="photo-upload-btn-icon" src="{{item.hasPhotos ? '/images/map/ui/camera-red.png' : '/images/map/ui/camera-white.png'}}" mode="aspectFit" />
+                  <text>{{item.hasPhotos ? '继续上传照片' : '拍照上传'}}</text>
+                </view>
               </view>
             </view>
           </view>
@@ -298,40 +338,80 @@
         <text class="explore-count-title">{{activeCategoryLabel}}</text>
         <text class="explore-count-num">{{slots.length}} 个机位</text>
       </view>
-      <view class="photo-grid">
-        <view class="photo-card" wx:for="{{slots}}" wx:key="id">
-          <view class="photo-thumb" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
-            <image
-              wx:if="{{item.cover}}"
-              class="photo-thumb-img"
-              src="{{item.cover}}"
-              mode="aspectFill"
-              data-id="{{item.id}}"
-              binderror="onThumbError"
-            />
-            <image wx:else class="photo-thumb-img" src="{{item.thumb}}" mode="aspectFill" />
-            <view class="photo-tag">{{item.categoryLabel}}</view>
-            <view wx:if="{{item.hasPhotos}}" class="photo-count-badge">{{item.photoCount}} 张</view>
-            <view wx:if="{{item.cover}}" class="photo-reupload" hover-class="photo-reupload-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
-              <image class="photo-reupload-icon" src="/images/map/ui/camera-white.png" mode="aspectFit" />
-              <text>继续上传</text>
+      <view class="photo-masonry">
+        <view class="photo-masonry-col">
+          <view class="photo-card" wx:for="{{exploreColumns[0]}}" wx:key="id">
+            <view class="photo-thumb photo-thumb-{{item.orientation}}" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload" style="height: {{item.thumbHeight}}rpx;">
+              <image
+                wx:if="{{item.cover}}"
+                class="photo-thumb-img photo-thumb-cover"
+                src="{{item.cover}}"
+                mode="widthFix"
+                data-id="{{item.id}}"
+                binderror="onThumbError"
+              />
+              <image wx:else class="photo-thumb-img photo-thumb-fill" src="{{item.thumb}}" mode="aspectFill" />
+              <view class="photo-tag">{{item.categoryLabel}}</view>
+              <view wx:if="{{item.hasPhotos}}" class="photo-count-badge">{{item.photoCount}} 张</view>
+              <view wx:if="{{item.cover}}" class="photo-reupload" hover-class="photo-reupload-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
+                <image class="photo-reupload-icon" src="/images/map/ui/camera-white.png" mode="aspectFit" />
+                <text>继续上传</text>
+              </view>
+            </view>
+            <view class="photo-card-body">
+              <text class="photo-card-title">{{item.title}}</text>
+              <view class="photo-card-meta">
+                <text class="photo-card-area">{{item.area}}</text>
+                <text class="photo-card-status {{item.hasPhotos ? 'photo-card-status-on' : ''}}">{{item.statusText}}</text>
+              </view>
+              <view
+                class="photo-upload-btn {{item.hasPhotos ? 'photo-upload-btn-ghost' : ''}}"
+                hover-class="photo-upload-btn-hover"
+                hover-stay-time="80"
+                data-id="{{item.id}}"
+                bindtap="onOpenUpload"
+              >
+                <image class="photo-upload-btn-icon" src="{{item.hasPhotos ? '/images/map/ui/camera-red.png' : '/images/map/ui/camera-white.png'}}" mode="aspectFit" />
+                <text>{{item.hasPhotos ? '继续上传照片' : '拍照上传'}}</text>
+              </view>
             </view>
           </view>
-          <view class="photo-card-body">
-            <text class="photo-card-title">{{item.title}}</text>
-            <view class="photo-card-meta">
-              <text class="photo-card-area">{{item.area}}</text>
-              <text class="photo-card-status {{item.hasPhotos ? 'photo-card-status-on' : ''}}">{{item.statusText}}</text>
+        </view>
+        <view class="photo-masonry-col">
+          <view class="photo-card" wx:for="{{exploreColumns[1]}}" wx:key="id">
+            <view class="photo-thumb photo-thumb-{{item.orientation}}" hover-class="photo-thumb-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload" style="height: {{item.thumbHeight}}rpx;">
+              <image
+                wx:if="{{item.cover}}"
+                class="photo-thumb-img photo-thumb-cover"
+                src="{{item.cover}}"
+                mode="widthFix"
+                data-id="{{item.id}}"
+                binderror="onThumbError"
+              />
+              <image wx:else class="photo-thumb-img photo-thumb-fill" src="{{item.thumb}}" mode="aspectFill" />
+              <view class="photo-tag">{{item.categoryLabel}}</view>
+              <view wx:if="{{item.hasPhotos}}" class="photo-count-badge">{{item.photoCount}} 张</view>
+              <view wx:if="{{item.cover}}" class="photo-reupload" hover-class="photo-reupload-hover" hover-stay-time="80" data-id="{{item.id}}" catchtap="onOpenUpload">
+                <image class="photo-reupload-icon" src="/images/map/ui/camera-white.png" mode="aspectFit" />
+                <text>继续上传</text>
+              </view>
             </view>
-            <view
-              class="photo-upload-btn {{item.hasPhotos ? 'photo-upload-btn-ghost' : ''}}"
-              hover-class="photo-upload-btn-hover"
-              hover-stay-time="80"
-              data-id="{{item.id}}"
-              bindtap="onOpenUpload"
-            >
-              <image class="photo-upload-btn-icon" src="{{item.hasPhotos ? '/images/map/ui/camera-red.png' : '/images/map/ui/camera-white.png'}}" mode="aspectFit" />
-              <text>{{item.hasPhotos ? '继续上传照片' : '拍照上传'}}</text>
+            <view class="photo-card-body">
+              <text class="photo-card-title">{{item.title}}</text>
+              <view class="photo-card-meta">
+                <text class="photo-card-area">{{item.area}}</text>
+                <text class="photo-card-status {{item.hasPhotos ? 'photo-card-status-on' : ''}}">{{item.statusText}}</text>
+              </view>
+              <view
+                class="photo-upload-btn {{item.hasPhotos ? 'photo-upload-btn-ghost' : ''}}"
+                hover-class="photo-upload-btn-hover"
+                hover-stay-time="80"
+                data-id="{{item.id}}"
+                bindtap="onOpenUpload"
+              >
+                <image class="photo-upload-btn-icon" src="{{item.hasPhotos ? '/images/map/ui/camera-red.png' : '/images/map/ui/camera-white.png'}}" mode="aspectFit" />
+                <text>{{item.hasPhotos ? '继续上传照片' : '拍照上传'}}</text>
+              </view>
             </view>
           </view>
         </view>

@@ -32,6 +32,7 @@ const {
   saveStoredPhotos,
   normalizePicked,
   slotsFor,
+  splitColumns,
 } = require("../../utils/exploreStore");
 const {
   createTarget,
@@ -257,6 +258,9 @@ Page({
     activeCategory: "all",
     activeCategoryLabel: "全部机位",
     slots: [],
+    // 两列瀑布流：按图片比例估算高度后贪心分配到左右两列（错落不等高）
+    exploreColumns: [[], []],
+    recommendedColumns: [[], []],
     exploreUploadOpen: false,
     uploadSpotId: 0,
     uploadSpotTitle: "",
@@ -295,10 +299,14 @@ Page({
     );
     // 探索视图：读取本地已上传照片缓存，生成机位卡片数据
     this.photoStore = loadStoredPhotos();
-    this.setData({
-      slots: slotsFor(this.data.activeCategory, this.photoStore),
-      recommendedSlots: slotsFor("all", this.photoStore),
-    });
+    const slots = slotsFor(this.data.activeCategory, this.photoStore);
+    const recommendedSlots = slotsFor("all", this.photoStore);
+    this.setData(
+      Object.assign(
+        { slots, recommendedSlots },
+        this.columnsPatch(slots, recommendedSlots),
+      ),
+    );
   },
 
   onReady() {
@@ -1281,10 +1289,15 @@ Page({
       // 探索视图首次进入时确保卡片与本地缓存同步
       if (!this.photoStore) this.photoStore = loadStoredPhotos();
       const slots = slotsFor(this.data.activeCategory, this.photoStore);
+      const recommendedSlots = this.data.recommendedSlots && this.data.recommendedSlots.length
+        ? this.data.recommendedSlots
+        : slotsFor("all", this.photoStore);
       this.lastScrollTop = 0;
       this.lastScrollDir = "";
       this.scrollAcc = 0;
-      this.setData({ slots });
+      this.setData(
+        Object.assign({ slots, recommendedSlots }, this.columnsPatch(slots, recommendedSlots)),
+      );
     } else {
       // 回到地图视图：等 #homePanel 节点重新挂载后实测面板高度，刷新信息卡与中心点偏移
       if (this._measurePanelTimer) clearTimeout(this._measurePanelTimer);
@@ -1351,6 +1364,15 @@ Page({
   },
 
   // ===== 页内探索视图（原 pages/explore 的分类筛选、照片画廊、上传弹层逻辑） =====
+  // 把机位列表按图片比例高度贪心分配到两列瀑布流，返回 setData 需要的 exploreColumns / recommendedColumns
+  // slotsFor 已按封面真实宽高比（normalizePicked 读到的 width/height）或机位预设 ratio 计算好 thumbHeight / orientation
+  columnsPatch(slots, recommended) {
+    return {
+      exploreColumns: splitColumns(slots).map((col) => col.items),
+      recommendedColumns: splitColumns(recommended || slots).map((col) => col.items),
+    };
+  },
+
   // 取某个机位已上传的照片列表（容错：页面未走 onLoad 时从本地缓存补读）
   photosOf(id) {
     if (!this.photoStore) this.photoStore = loadStoredPhotos();
@@ -1361,22 +1383,35 @@ Page({
   syncPhotos() {
     const store = this.photoStore || {};
     saveStoredPhotos(store);
-    this.setData({
-      uploadList: this.photosOf(this.data.uploadSpotId).map((item) => ({ ...item })),
-      slots: slotsFor(this.data.activeCategory, store),
-      recommendedSlots: slotsFor("all", store),
-    });
+    const slots = slotsFor(this.data.activeCategory, store);
+    const recommendedSlots = slotsFor("all", store);
+    this.setData(
+      Object.assign(
+        {
+          uploadList: this.photosOf(this.data.uploadSpotId).map((item) => ({ ...item })),
+          slots,
+          recommendedSlots,
+        },
+        this.columnsPatch(slots, recommendedSlots),
+      ),
+    );
   },
 
   onCategoryTap(e) {
     const key = String((e && e.currentTarget && e.currentTarget.dataset.key) || "all");
     if (key === this.data.activeCategory) return;
     if (!this.photoStore) this.photoStore = loadStoredPhotos();
-    this.setData({
-      activeCategory: key,
-      activeCategoryLabel: key === "all" ? "全部机位" : categoryLabel(key),
-      slots: slotsFor(key, this.photoStore),
-    });
+    const slots = slotsFor(key, this.photoStore);
+    this.setData(
+      Object.assign(
+        {
+          activeCategory: key,
+          activeCategoryLabel: key === "all" ? "全部机位" : categoryLabel(key),
+          slots,
+        },
+        this.columnsPatch(slots, this.data.recommendedSlots),
+      ),
+    );
   },
 
   // 点卡片上的“上传照片 / 继续上传”或已上传的封面图：打开该机位的上传弹层
@@ -1405,6 +1440,7 @@ Page({
     if (!id) return;
     const files = normalizePicked(e && e.detail && e.detail.file);
     if (!files.length) return;
+
     if (!this.photoStore) this.photoStore = loadStoredPhotos();
     const existing = this.photosOf(id);
     const room = Math.max(0, MAX_PHOTO_COUNT - existing.length);
@@ -1415,7 +1451,32 @@ Page({
     }
     this.photoStore[id] = existing.concat(added);
     this.syncPhotos();
+    // 上传组件未提供宽高时，补读本地图片真实尺寸更新瀑布流比例（失败保留占位比例）
+    this.fillMissingRatios(added);
     feedback.toast(this, `已添加 ${added.length} 张照片到「${this.data.uploadSpotTitle}」`, "success");
+  },
+
+  // 为缺少 ratio 的已选照片读取真实宽高（wx.getImageInfo 失败则保留占位比例）
+  fillMissingRatios(files) {
+    const pending = files.filter((f) => !f.ratio && f.url && typeof wx.getImageInfo === "function");
+    if (!pending.length) return;
+    let left = pending.length;
+    pending.forEach((file) => {
+      wx.getImageInfo({
+        src: file.url,
+        success: (res) => {
+          const w = Number(res && res.width);
+          const h = Number(res && res.height);
+          if (w > 0 && h > 0) {
+            file.ratio = Math.min(1.85, Math.max(0.55, h / w));
+          }
+        },
+        complete: () => {
+          left -= 1;
+          if (left === 0) this.syncPhotos();
+        },
+      });
+    });
   },
 
   // van-uploader 点缩略图右上角删除
@@ -1449,10 +1510,14 @@ Page({
     if (!Array.isArray(store[id]) || !store[id].length) return;
     delete store[id];
     saveStoredPhotos(store);
-    this.setData({
-      slots: slotsFor(this.data.activeCategory, store),
-      recommendedSlots: slotsFor("all", store),
-    });
+    const slots = slotsFor(this.data.activeCategory, store);
+    const recommendedSlots = slotsFor("all", store);
+    this.setData(
+      Object.assign(
+        { slots, recommendedSlots },
+        this.columnsPatch(slots, recommendedSlots),
+      ),
+    );
   },
 
   // 列表滚动方向判定：向下滚动累计超过阈值 → 导航收起为仅图标；向上滚动 → 恢复图文
