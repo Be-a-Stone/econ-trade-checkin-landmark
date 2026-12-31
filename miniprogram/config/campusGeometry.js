@@ -143,8 +143,9 @@ const OVERLAY_AREAS = [
 
 // 线图层（同高德：白色路面 + 极细描边，整体比之前细一档）；zIndex 同样越小越在上：主干 > 支路（真机由 buildOverlay 反转）
 const OVERLAY_ROADS = [
-  { color: "#ffffff99", borderColor: "#dbe1e666", borderWidth: 1, width: 4, zIndex: 1, lines: ROAD_MAIN },
-  { color: "#ffffff66", borderColor: "#e0e6eb4d", borderWidth: 1, width: 3, zIndex: 2, lines: ROAD_SERVICE },
+  // 颜色透明度再降一档并改用整数线宽（主 3/支 2），只做底图道路的轻微提亮，不盖住地名与图标
+  { color: "#ffffff80", borderColor: "#dbe1e633", borderWidth: 1, width: 3, zIndex: 1, lines: ROAD_MAIN },
+  { color: "#ffffff4d", borderColor: "#e0e6eb26", borderWidth: 1, width: 2, zIndex: 2, lines: ROAD_SERVICE },
 ];
 
 

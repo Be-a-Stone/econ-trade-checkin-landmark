@@ -72,7 +72,7 @@ cloudfunctions/quickstartFunctions # 云开发模板残留，当前未配置环�
 ## 开发与验证要求
 
 - 修改后至少执行 JS 语法检查：对改动的 JS 文件运行 `node --check <file>`；如涉及配置/数据转换，可通过 `node` 做最小加载校验。
-- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、页内探索视图（分类/画廊/上传）、液态玻璃停靠栏（首页/探索拖动切换、左侧“我的”抽屉、右侧搜索按钮）；真机与开发者工具均需确认叠加层压盖顺序正确；polyline 宽度必须为整数（TMap.PolylineStyle 对小数宽度报“width 属性无效”），polygon 已关闭描边（`strokeWidth: 0`，`strokeColor` 用 alpha=00 的 8 位 hex）；**`polygons`/`polyline` 颜色只能是 6/8 位 hex（`#RRGGBBAA`），不要传 `rgba()`**——真机原生地图 SDK 不解析 `rgba()` 会按黑色绘制，校园片区整片变黑（开发者工具不重现），`utils/map.js` 的 `normalizeOverlayColor` 统一归一化为 8 位 hex；`OVERLAY_AREAS` 大面积底色/绿地用较淡的半透明 alpha（约 0x1c~0x2e）避免真机整块遮住腾讯底图，运动场 0x66~0x73、楼栋 0x80、水系 0x4d。
+- 必须保留现有功能不被破坏：楼栋标注与注记、点击/搜索/宫格定位放大、缩放与复位、楼栋/地标信息卡、2D/3D 视角切换与回正、长按目标点、定位蓝点、搜索面板、页内探索视图（分类/画廊/上传）、液态玻璃停靠栏（首页/探索拖动切换、左侧“我的”抽屉、右侧搜索按钮）；真机与开发者工具均需确认叠加层压盖顺序正确；polyline 宽度必须为整数（TMap.PolylineStyle 对小数宽度报“width 属性无效”），polygon 已关闭描边（`strokeWidth: 0`，`strokeColor` 用 alpha=00 的 8 位 hex）；**`polygons`/`polyline` 颜色只能是 6/8 位 hex（`#RRGGBBAA`），不要传 `rgba()`**——真机原生地图 SDK 不解析 `rgba()` 会按黑色绘制，校园片区整片变黑（开发者工具不重现），`utils/map.js` 的 `normalizeOverlayColor` 统一归一化为 8 位 hex；叠加层 `level` 必须为 `aboveroads`（不可用 `abovelabels`），否则道路/色块会盖住底图 POI 图标与地名；`OVERLAY_AREAS` 大面积底色/绿地用较淡的半透明 alpha（约 0x1c~0x2e）避免真机整块遮住腾讯底图，运动场 0x66~0x73、楼栋 0x80、水系 0x4d。
 - 改动完成后，明确说明涉及的文件与验证结果。
 - 除非用户明确要求，否则不要主动 `git commit` 或 `git push`。
 

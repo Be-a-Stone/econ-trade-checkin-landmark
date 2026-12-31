@@ -357,7 +357,8 @@ function buildOverlay(areas, roads, details, options) {
         strokeColor: normalizeTransparentStroke(area.strokeColor),
         strokeWidth: 0,
         zIndex: overlayZIndex(area.zIndex, reverse),
-        level: "abovelabels",
+        // 面图层也放在 POI/文字之下，避免半透明色蒙住底图地名与图标
+        level: "aboveroads",
       });
     });
   });
@@ -371,7 +372,8 @@ function buildOverlay(areas, roads, details, options) {
         borderColor: normalizeOverlayColor(road.borderColor),
         borderWidth: normalizePolylineWidth(road.borderWidth, 0),
         zIndex: overlayZIndex(road.zIndex, reverse),
-        level: "abovelabels",
+        // 道路只压在底图道路之上、楼块与 POI 图标/文字之下，避免白线遮挡底图地名与图标
+        level: "aboveroads",
       });
     });
   });
@@ -383,7 +385,7 @@ function buildOverlay(areas, roads, details, options) {
         color: normalizeOverlayColor(detail.color),
         width: normalizePolylineWidth(detail.width, 1),
         zIndex: overlayZIndex(detail.zIndex, reverse),
-        level: "abovelabels",
+        level: "aboveroads",
       });
     });
   });
